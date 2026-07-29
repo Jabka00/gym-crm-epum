@@ -3,8 +3,8 @@ package com.epam.gymcrm.service;
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.entity.UserEntity;
-import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
+import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.repository.UserRepository;
 import com.epam.gymcrm.util.DtoValidator;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ public class UserService {
                 .orElseThrow(() -> new EntityNotFoundException("User not found"));
 
         if (!request.oldPassword().equals(user.getPassword())) {
-            throw new AuthenticationException("Invalid credentials");
+            throw new InvalidCredentialsException();
         }
 
         user.setPassword(request.newPassword());

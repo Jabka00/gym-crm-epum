@@ -159,14 +159,20 @@ public class GymCrmApp {
     }
 
     private static void logTraineeAuthentication(AuthenticationService authenticationService, Credentials credentials) {
-        boolean matched = authenticationService.matchesTraineeCredentials(
-                credentials.username(), credentials.password());
-        log.info("Trainee authentication: {}", matched ? "success" : "failed");
+        try {
+            authenticationService.authenticateTrainee(credentials);
+            log.info("Trainee authentication: success");
+        } catch (com.epam.gymcrm.exception.InvalidCredentialsException ex) {
+            log.info("Trainee authentication: failed");
+        }
     }
 
     private static void logTrainerAuthentication(AuthenticationService authenticationService, Credentials credentials) {
-        boolean matched = authenticationService.matchesTrainerCredentials(
-                credentials.username(), credentials.password());
-        log.info("Trainer authentication: {}", matched ? "success" : "failed");
+        try {
+            authenticationService.authenticateTrainer(credentials);
+            log.info("Trainer authentication: success");
+        } catch (com.epam.gymcrm.exception.InvalidCredentialsException ex) {
+            log.info("Trainer authentication: failed");
+        }
     }
 }

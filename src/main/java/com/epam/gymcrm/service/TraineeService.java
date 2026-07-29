@@ -9,7 +9,6 @@ import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.dto.request.UpdateTraineeRequest;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
-import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
 import com.epam.gymcrm.exception.InvalidOperationException;
 import com.epam.gymcrm.exception.ValidationException;
@@ -50,7 +49,7 @@ public class TraineeService {
     }
 
     public Trainee updateTrainee(Credentials auth, UpdateTraineeRequest request) {
-        requireTraineeAuthenticated(auth);
+        authenticationService.authenticateTrainee(auth);
         dtoValidator.validate(request);
 
         TraineeEntity existing = traineeRepository.findById(request.id())
@@ -63,7 +62,7 @@ public class TraineeService {
     }
 
     public void deleteTraineeByUsername(Credentials auth, String username) {
-        requireTraineeAuthenticated(auth);
+        authenticationService.authenticateTrainee(auth);
 
         if (username == null || username.isBlank()) {
             throw new ValidationException("Trainee username cannot be null or empty");
@@ -78,7 +77,7 @@ public class TraineeService {
 
     @Transactional(readOnly = true)
     public Trainee getTraineeByUsername(Credentials auth, String username) {
-        requireTraineeAuthenticated(auth);
+        authenticationService.authenticateTrainee(auth);
 
         TraineeEntity trainee = traineeRepository.findByUsername(username)
                 .filter(t -> t.getUser().isActive())
@@ -90,17 +89,17 @@ public class TraineeService {
     }
 
     public void changePassword(Credentials auth, ChangePasswordRequest request) {
-        requireTraineeAuthenticated(auth);
+        authenticationService.authenticateTrainee(auth);
         userService.changePassword(request);
     }
 
     public void toggleActivation(Credentials auth, ToggleActivationRequest request) {
-        requireTraineeAuthenticated(auth);
+        authenticationService.authenticateTrainee(auth);
         userService.toggleActivation(request);
     }
 
     public void updateTrainersList(Credentials auth, String traineeUsername, Set<String> trainerUsernames) {
-        requireTraineeAuthenticated(auth);
+        authenticationService.authenticateTrainee(auth);
 
         if (traineeUsername == null || traineeUsername.isBlank()) {
             throw new ValidationException("Trainee username cannot be null or empty");
@@ -132,7 +131,7 @@ public class TraineeService {
 
     @Transactional(readOnly = true)
     public List<Trainer> getNotAssignedTrainers(Credentials auth, String traineeUsername) {
-        requireTraineeAuthenticated(auth);
+        authenticationService.authenticateTrainee(auth);
 
         if (traineeUsername == null || traineeUsername.isBlank()) {
             throw new ValidationException("Trainee username cannot be null or empty");
@@ -143,9 +142,4 @@ public class TraineeService {
                 .toList();
     }
 
-    private void requireTraineeAuthenticated(Credentials auth) {
-        if (!authenticationService.matchesTraineeCredentials(auth.username(), auth.password())) {
-            throw new AuthenticationException("Authentication failed");
-        }
-    }
 }

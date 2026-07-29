@@ -8,7 +8,6 @@ import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.dto.request.UpdateTrainerRequest;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
-import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
 import com.epam.gymcrm.mapper.TrainerMapper;
 import com.epam.gymcrm.repository.TrainerRepository;
@@ -46,7 +45,7 @@ public class TrainerService {
     }
 
     public Trainer updateTrainer(Credentials auth, UpdateTrainerRequest request) {
-        requireTrainerAuthenticated(auth);
+        authenticationService.authenticateTrainer(auth);
         dtoValidator.validate(request);
 
         TrainerEntity existing = trainerRepository.findById(request.id())
@@ -64,7 +63,7 @@ public class TrainerService {
 
     @Transactional(readOnly = true)
     public Trainer getTrainerByUsername(Credentials auth, String username) {
-        requireTrainerAuthenticated(auth);
+        authenticationService.authenticateTrainer(auth);
 
         TrainerEntity trainer = trainerRepository.findByUsername(username)
                 .filter(t -> t.getUser().isActive())
@@ -76,18 +75,13 @@ public class TrainerService {
     }
 
     public void changePassword(Credentials auth, ChangePasswordRequest request) {
-        requireTrainerAuthenticated(auth);
+        authenticationService.authenticateTrainer(auth);
         userService.changePassword(request);
     }
 
     public void toggleActivation(Credentials auth, ToggleActivationRequest request) {
-        requireTrainerAuthenticated(auth);
+        authenticationService.authenticateTrainer(auth);
         userService.toggleActivation(request);
     }
 
-    private void requireTrainerAuthenticated(Credentials auth) {
-        if (!authenticationService.matchesTrainerCredentials(auth.username(), auth.password())) {
-            throw new AuthenticationException("Authentication failed");
-        }
-    }
 }

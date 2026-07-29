@@ -7,7 +7,6 @@ import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
-import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
 import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TrainingMapper;
@@ -40,10 +39,7 @@ public class TrainingService {
     private final DtoValidator dtoValidator;
 
     public Training createTraining(Credentials auth, ScheduleTrainingRequest request) {
-        if (!authenticationService.matchesTraineeCredentials(auth.username(), auth.password())) {
-            throw new AuthenticationException("Authentication failed");
-        }
-
+        authenticationService.authenticateTrainee(auth);
         dtoValidator.validate(request);
 
         TraineeEntity trainee = traineeRepository.findById(request.traineeId())
@@ -71,9 +67,7 @@ public class TrainingService {
             String trainerUsername,
             TrainingType trainingTypeName) {
 
-        if (!authenticationService.matchesTraineeCredentials(auth.username(), auth.password())) {
-            throw new AuthenticationException("Authentication failed");
-        }
+        authenticationService.authenticateTrainee(auth);
 
         if (traineeUsername == null || traineeUsername.isBlank()) {
             throw new ValidationException("Trainee username is required");
@@ -102,9 +96,7 @@ public class TrainingService {
             LocalDate toDate,
             String traineeUsername) {
 
-        if (!authenticationService.matchesTrainerCredentials(auth.username(), auth.password())) {
-            throw new AuthenticationException("Authentication failed");
-        }
+        authenticationService.authenticateTrainer(auth);
 
         if (trainerUsername == null || trainerUsername.isBlank()) {
             throw new ValidationException("Trainer username is required");
