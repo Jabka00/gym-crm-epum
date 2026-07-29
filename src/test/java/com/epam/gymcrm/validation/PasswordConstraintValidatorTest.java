@@ -9,8 +9,8 @@ class PasswordConstraintValidatorTest {
     private final PasswordConstraintValidator validator = new PasswordConstraintValidator();
 
     @Test
-    void shouldRejectNullPassword() {
-        assertThat(validator.isValid(null, null)).isFalse();
+    void shouldAcceptNullPassword() {
+        assertThat(validator.isValid(null, null)).isTrue();
     }
 
     @Test

@@ -14,7 +14,7 @@ public class PasswordConstraintValidator implements ConstraintValidator<ValidPas
     @Override
     public boolean isValid(String password, ConstraintValidatorContext context) {
         if (password == null) {
-            return false;
+            return true;
         }
         if (password.length() < MIN_LENGTH || password.length() > MAX_LENGTH) {
             return false;
