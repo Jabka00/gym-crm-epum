@@ -1,5 +1,6 @@
 package com.epam.gymcrm.config;
 
+import com.epam.gymcrm.web.interceptor.RestCallLoggingInterceptor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -10,6 +11,7 @@ import org.springframework.http.converter.json.MappingJackson2HttpMessageConvert
 import org.springframework.validation.Validator;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.List;
@@ -32,9 +34,19 @@ public class WebConfig implements WebMvcConfigurer {
         return mapper;
     }
 
+    @Bean
+    public RestCallLoggingInterceptor restCallLoggingInterceptor() {
+        return new RestCallLoggingInterceptor();
+    }
+
     @Override
     public Validator getValidator() {
         return validator;
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(restCallLoggingInterceptor());
     }
 
     @Override
