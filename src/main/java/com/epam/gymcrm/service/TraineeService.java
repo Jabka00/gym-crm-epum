@@ -9,8 +9,9 @@ import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.dto.request.UpdateTraineeRequest;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
-import com.epam.gymcrm.exception.EntityNotFoundException;
 import com.epam.gymcrm.exception.InvalidOperationException;
+import com.epam.gymcrm.exception.TraineeNotFoundException;
+import com.epam.gymcrm.exception.TrainerNotFoundException;
 import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TraineeMapper;
 import com.epam.gymcrm.mapper.TrainerMapper;
@@ -53,7 +54,7 @@ public class TraineeService {
         dtoValidator.validate(request);
 
         TraineeEntity existing = traineeRepository.findById(request.id())
-                .orElseThrow(() -> new EntityNotFoundException("Trainee not found with id: " + request.id()));
+                .orElseThrow(() -> new TraineeNotFoundException(request.id()));
 
         TraineeEntity trainee = traineeMapper.toEntity(existing, request);
         TraineeEntity updated = traineeRepository.save(trainee);
@@ -69,7 +70,7 @@ public class TraineeService {
         }
 
         TraineeEntity trainee = traineeRepository.findByUsername(username)
-                .orElseThrow(() -> new EntityNotFoundException("Trainee not found"));
+                .orElseThrow(TraineeNotFoundException::new);
         Long id = trainee.getId();
         traineeRepository.deleteByUsername(username);
         log.info("Trainee profile deleted: id={}", id);
@@ -83,7 +84,7 @@ public class TraineeService {
                 .filter(t -> t.getUser().isActive())
                 .orElseThrow(() -> {
                     log.warn("Trainee not found");
-                    return new EntityNotFoundException("Trainee not found");
+                    return new TraineeNotFoundException();
                 });
         return traineeMapper.toResponse(trainee);
     }
@@ -109,13 +110,13 @@ public class TraineeService {
         }
 
         TraineeEntity trainee = traineeRepository.findByUsername(traineeUsername)
-                .orElseThrow(() -> new EntityNotFoundException("Trainee not found"));
+                .orElseThrow(TraineeNotFoundException::new);
 
         trainee.getTrainers().clear();
 
         List<TrainerEntity> trainers = trainerRepository.findByUsernames(trainerUsernames);
         if (trainers.size() != trainerUsernames.size()) {
-            throw new EntityNotFoundException("Trainer not found");
+            throw new TrainerNotFoundException();
         }
 
         for (TrainerEntity trainer : trainers) {

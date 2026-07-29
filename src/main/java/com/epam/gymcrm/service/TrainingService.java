@@ -7,7 +7,9 @@ import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
-import com.epam.gymcrm.exception.EntityNotFoundException;
+import com.epam.gymcrm.exception.TraineeNotFoundException;
+import com.epam.gymcrm.exception.TrainerNotFoundException;
+import com.epam.gymcrm.exception.TrainingTypeNotFoundException;
 import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TrainingMapper;
 import com.epam.gymcrm.model.TrainingType;
@@ -43,14 +45,11 @@ public class TrainingService {
         dtoValidator.validate(request);
 
         TraineeEntity trainee = traineeRepository.findById(request.traineeId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Trainee not found with id: " + request.traineeId()));
+                .orElseThrow(() -> new TraineeNotFoundException(request.traineeId()));
         TrainerEntity trainer = trainerRepository.findById(request.trainerId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Trainer not found with id: " + request.trainerId()));
+                .orElseThrow(() -> new TrainerNotFoundException(request.trainerId()));
         TrainingTypeEntity trainingType = trainingTypeRepository.findByTypeName(request.type())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Training type not found: " + request.type()));
+                .orElseThrow(() -> new TrainingTypeNotFoundException(request.type()));
 
         TrainingEntity training = trainingMapper.toEntity(request, trainee, trainer, trainingType);
         TrainingEntity created = trainingRepository.save(training);
@@ -74,7 +73,7 @@ public class TrainingService {
         }
 
         Long traineeId = traineeRepository.findByUsername(traineeUsername)
-                .orElseThrow(() -> new EntityNotFoundException("Trainee not found"))
+                .orElseThrow(TraineeNotFoundException::new)
                 .getId();
 
         List<Training> trainings = trainingRepository
@@ -103,7 +102,7 @@ public class TrainingService {
         }
 
         Long trainerId = trainerRepository.findByUsername(trainerUsername)
-                .orElseThrow(() -> new EntityNotFoundException("Trainer not found"))
+                .orElseThrow(TrainerNotFoundException::new)
                 .getId();
 
         List<Training> trainings = trainingRepository

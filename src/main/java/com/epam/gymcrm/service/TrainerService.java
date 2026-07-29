@@ -8,7 +8,8 @@ import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.dto.request.UpdateTrainerRequest;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
-import com.epam.gymcrm.exception.EntityNotFoundException;
+import com.epam.gymcrm.exception.TrainerNotFoundException;
+import com.epam.gymcrm.exception.TrainingTypeNotFoundException;
 import com.epam.gymcrm.mapper.TrainerMapper;
 import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.repository.TrainingTypeRepository;
@@ -35,8 +36,7 @@ public class TrainerService {
         dtoValidator.validate(request);
 
         TrainingTypeEntity specialization = trainingTypeRepository.findByTypeName(request.specialization())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Training type not found: " + request.specialization()));
+                .orElseThrow(() -> new TrainingTypeNotFoundException(request.specialization()));
 
         TrainerEntity trainer = trainerMapper.toEntity(request, specialization);
         TrainerEntity created = trainerRepository.save(trainer);
@@ -49,11 +49,10 @@ public class TrainerService {
         dtoValidator.validate(request);
 
         TrainerEntity existing = trainerRepository.findById(request.id())
-                .orElseThrow(() -> new EntityNotFoundException("Trainer not found with id: " + request.id()));
+                .orElseThrow(() -> new TrainerNotFoundException(request.id()));
 
         TrainingTypeEntity specialization = trainingTypeRepository.findByTypeName(request.specialization())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Training type not found: " + request.specialization()));
+                .orElseThrow(() -> new TrainingTypeNotFoundException(request.specialization()));
 
         TrainerEntity trainer = trainerMapper.toEntity(existing, request, specialization);
         TrainerEntity updated = trainerRepository.save(trainer);
@@ -69,7 +68,7 @@ public class TrainerService {
                 .filter(t -> t.getUser().isActive())
                 .orElseThrow(() -> {
                     log.warn("Trainer not found");
-                    return new EntityNotFoundException("Trainer not found");
+                    return new TrainerNotFoundException();
                 });
         return trainerMapper.toResponse(trainer);
     }
