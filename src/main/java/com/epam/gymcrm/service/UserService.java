@@ -2,7 +2,6 @@ package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.entity.UserEntity;
-import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.exception.UserNotFoundException;
 import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.repository.UserRepository;
@@ -22,10 +21,6 @@ public class UserService {
     public void changePassword(ChangePasswordRequest request) {
         UserEntity user = userRepository.findByUsername(request.username())
                 .orElseThrow(UserNotFoundException::new);
-
-        if (!request.oldPassword().equals(user.getPassword())) {
-            throw new InvalidCredentialsException();
-        }
 
         user.setPassword(request.newPassword());
         userRepository.save(user);

@@ -62,8 +62,8 @@ public class TraineeService {
         TraineeEntity existing = traineeRepository.findByUsername(username)
                 .orElseThrow(TraineeNotFoundException::new);
 
-        TraineeEntity trainee = traineeMapper.toEntity(existing, request);
-        TraineeEntity updated = traineeRepository.save(trainee);
+        traineeMapper.updateEntity(existing, request);
+        TraineeEntity updated = traineeRepository.save(existing);
         log.info("Trainee profile updated: id={}", updated.getId());
         return traineeMapper.toProfile(updated);
     }

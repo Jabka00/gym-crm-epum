@@ -94,15 +94,12 @@ class TraineeServiceTest {
         UpdateTraineeProfileRequest request = new UpdateTraineeProfileRequest(
                 "Alice", "Walker", LocalDate.of(1995, 4, 12), "Odesa");
         TraineeEntity existing = TestDataFactory.traineeWithId(1L, "Alice.Walker");
-        TraineeEntity entityToSave = TestDataFactory.traineeWithId(1L, "Alice.Walker");
-        entityToSave.setAddress("Odesa");
         TraineeProfileResponse expected = new TraineeProfileResponse(
                 "Alice", "Walker", LocalDate.of(1995, 4, 12), "Odesa", true, List.of());
 
         when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(existing));
-        when(traineeMapper.toEntity(existing, request)).thenReturn(entityToSave);
-        when(traineeRepository.save(entityToSave)).thenReturn(entityToSave);
-        when(traineeMapper.toProfile(entityToSave)).thenReturn(expected);
+        when(traineeRepository.save(existing)).thenReturn(existing);
+        when(traineeMapper.toProfile(existing)).thenReturn(expected);
 
         var actual = traineeService.updateTrainee(auth, "Alice.Walker", request);
 
@@ -110,8 +107,8 @@ class TraineeServiceTest {
         verify(authenticationService, times(1)).authenticateTrainee(auth);
         verify(authenticationService, times(1)).requireSameUser(auth, "Alice.Walker");
         verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
-        verify(traineeMapper, times(1)).toEntity(existing, request);
-        verify(traineeRepository, times(1)).save(entityToSave);
+        verify(traineeMapper, times(1)).updateEntity(existing, request);
+        verify(traineeRepository, times(1)).save(existing);
     }
 
     @Test
@@ -355,7 +352,7 @@ class TraineeServiceTest {
     }
 
     @Test
-    void traineeMapperShouldMapUpdateRequestOntoExistingEntity() {
+    void traineeMapperShouldUpdateExistingEntityInPlace() {
         TraineeMapper mapper = new TraineeMapper(
                 org.mockito.Mockito.mock(UsernameGenerator.class),
                 org.mockito.Mockito.mock(PasswordGenerator.class));
@@ -365,19 +362,15 @@ class TraineeServiceTest {
         UpdateTraineeProfileRequest request = new UpdateTraineeProfileRequest(
                 "Jane", "Updated", LocalDate.of(1990, 1, 1), "Lviv");
 
-        TraineeEntity actual = mapper.toEntity(existing, request);
+        mapper.updateEntity(existing, request);
 
-        assertThat(actual).isNotSameAs(existing);
-        assertThat(actual.getUser()).isNotSameAs(existing.getUser());
-        assertThat(actual.getId()).isEqualTo(3L);
-        assertThat(actual.getUser().getFirstName()).isEqualTo("Jane");
-        assertThat(actual.getUser().getLastName()).isEqualTo("Updated");
-        assertThat(actual.getUser().getUsername()).isEqualTo("Jane.Doe");
-        assertThat(actual.getUser().getPassword()).isEqualTo("storedPass");
-        assertThat(actual.getUser().isActive()).isFalse();
-        assertThat(actual.getDateOfBirth()).isEqualTo(LocalDate.of(1990, 1, 1));
-        assertThat(actual.getAddress()).isEqualTo("Lviv");
-        assertThat(existing.getUser().getFirstName()).isNotEqualTo("Jane");
-        assertThat(existing.getAddress()).isNotEqualTo("Lviv");
+        assertThat(existing.getId()).isEqualTo(3L);
+        assertThat(existing.getUser().getFirstName()).isEqualTo("Jane");
+        assertThat(existing.getUser().getLastName()).isEqualTo("Updated");
+        assertThat(existing.getUser().getUsername()).isEqualTo("Jane.Doe");
+        assertThat(existing.getUser().getPassword()).isEqualTo("storedPass");
+        assertThat(existing.getUser().isActive()).isFalse();
+        assertThat(existing.getDateOfBirth()).isEqualTo(LocalDate.of(1990, 1, 1));
+        assertThat(existing.getAddress()).isEqualTo("Lviv");
     }
 }

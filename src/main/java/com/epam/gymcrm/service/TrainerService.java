@@ -59,8 +59,8 @@ public class TrainerService {
         TrainerEntity existing = trainerRepository.findByUsername(username)
                 .orElseThrow(TrainerNotFoundException::new);
 
-        TrainerEntity trainer = trainerMapper.toEntity(existing, request, existing.getSpecialization());
-        TrainerEntity updated = trainerRepository.save(trainer);
+        trainerMapper.updateEntity(existing, request);
+        TrainerEntity updated = trainerRepository.save(existing);
         log.info("Trainer profile updated: id={}", updated.getId());
         return trainerMapper.toProfile(updated);
     }

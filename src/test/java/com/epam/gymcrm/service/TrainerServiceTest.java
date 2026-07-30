@@ -93,15 +93,12 @@ class TrainerServiceTest {
         TrainingTypeEntity specialization = TestDataFactory.boxingTypeEntity();
         TrainerEntity existing = TestDataFactory.trainerWithId(1L, "John.Smith");
         existing.setSpecialization(specialization);
-        TrainerEntity entityToSave = TestDataFactory.trainerWithId(1L, "John.Smith");
-        entityToSave.setSpecialization(specialization);
         TrainerProfileResponse expected = new TrainerProfileResponse(
                 "John", "Smith", TrainingType.BOXING, true, List.of());
 
         when(trainerRepository.findByUsername("John.Smith")).thenReturn(Optional.of(existing));
-        when(trainerMapper.toEntity(existing, request, specialization)).thenReturn(entityToSave);
-        when(trainerRepository.save(entityToSave)).thenReturn(entityToSave);
-        when(trainerMapper.toProfile(entityToSave)).thenReturn(expected);
+        when(trainerRepository.save(existing)).thenReturn(existing);
+        when(trainerMapper.toProfile(existing)).thenReturn(expected);
 
         TrainerProfileResponse actual = trainerService.updateTrainer(auth, "John.Smith", request);
 
@@ -109,8 +106,8 @@ class TrainerServiceTest {
         verify(authenticationService, times(1)).authenticateTrainer(auth);
         verify(authenticationService, times(1)).requireSameUser(auth, "John.Smith");
         verify(trainerRepository, times(1)).findByUsername("John.Smith");
-        verify(trainerMapper, times(1)).toEntity(existing, request, specialization);
-        verify(trainerRepository, times(1)).save(entityToSave);
+        verify(trainerMapper, times(1)).updateEntity(existing, request);
+        verify(trainerRepository, times(1)).save(existing);
     }
 
     @Test
@@ -232,25 +229,24 @@ class TrainerServiceTest {
     }
 
     @Test
-    void trainerMapperShouldMapUpdateRequestOntoExistingEntity() {
+    void trainerMapperShouldUpdateExistingEntityInPlace() {
         TrainerMapper mapper = new TrainerMapper(
                 org.mockito.Mockito.mock(UsernameGenerator.class),
                 org.mockito.Mockito.mock(PasswordGenerator.class));
         TrainerEntity existing = TestDataFactory.trainerWithId(2L, "John.Smith");
         existing.getUser().setPassword("storedPass");
         existing.getUser().setActive(false);
-        UpdateTrainerProfileRequest request = TestDataFactory.updateTrainerProfileRequest();
         TrainingTypeEntity specialization = TestDataFactory.boxingTypeEntity();
+        existing.setSpecialization(specialization);
+        UpdateTrainerProfileRequest request = new UpdateTrainerProfileRequest("Updated", "Name");
 
-        TrainerEntity actual = mapper.toEntity(existing, request, specialization);
+        mapper.updateEntity(existing, request);
 
-        assertThat(actual).isNotSameAs(existing);
-        assertThat(actual.getUser()).isNotSameAs(existing.getUser());
-        assertThat(actual.getUser().getFirstName()).isEqualTo("John");
-        assertThat(actual.getUser().getLastName()).isEqualTo("Smith");
-        assertThat(actual.getUser().getUsername()).isEqualTo("John.Smith");
-        assertThat(actual.getUser().getPassword()).isEqualTo("storedPass");
-        assertThat(actual.getUser().isActive()).isFalse();
-        assertThat(actual.getSpecialization()).isEqualTo(specialization);
+        assertThat(existing.getUser().getFirstName()).isEqualTo("Updated");
+        assertThat(existing.getUser().getLastName()).isEqualTo("Name");
+        assertThat(existing.getUser().getUsername()).isEqualTo("John.Smith");
+        assertThat(existing.getUser().getPassword()).isEqualTo("storedPass");
+        assertThat(existing.getUser().isActive()).isFalse();
+        assertThat(existing.getSpecialization()).isEqualTo(specialization);
     }
 }

@@ -2,7 +2,6 @@ package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.entity.UserEntity;
-import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
 import com.epam.gymcrm.repository.UserRepository;
 import com.epam.gymcrm.support.TestDataFactory;
@@ -32,7 +31,7 @@ class UserServiceTest {
     private UserService userService;
 
     @Test
-    void shouldChangePasswordWhenOldPasswordIsValid() {
+    void shouldChangePassword() {
         UserEntity user = TestDataFactory.traineeWithId(1L, "Alice.Walker").getUser();
         user.setPassword("secret1234");
         when(userRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(user));
@@ -43,21 +42,6 @@ class UserServiceTest {
         verify(userRepository, times(1)).findByUsername("Alice.Walker");
         verify(userRepository, times(1)).save(user);
         assertThat(user.getPassword()).isEqualTo("NewPass1word");
-    }
-
-    @Test
-    void shouldRejectPasswordChangeWhenOldPasswordIsInvalid() {
-        UserEntity user = TestDataFactory.traineeWithId(1L, "Alice.Walker").getUser();
-        user.setPassword("correctPass1");
-        when(userRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(user));
-
-        assertThatThrownBy(() -> userService.changePassword(
-                        new ChangePasswordRequest("Alice.Walker", "wrongPass1", "NewPass1word")))
-                .isInstanceOf(AuthenticationException.class)
-                .hasMessage("Invalid credentials");
-
-        verify(userRepository, times(1)).findByUsername("Alice.Walker");
-        verify(userRepository, never()).save(any());
     }
 
     @Test

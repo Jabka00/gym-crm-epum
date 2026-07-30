@@ -11,7 +11,6 @@ import com.epam.gymcrm.service.UsernameGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
 import java.util.List;
 
 @Component
@@ -57,24 +56,12 @@ public class TraineeMapper {
         return entity;
     }
 
-    public TraineeEntity toEntity(TraineeEntity existing, UpdateTraineeProfileRequest request) {
-        UserEntity existingUser = existing.getUser();
-
-        UserEntity user = new UserEntity();
-        user.setId(existingUser.getId());
+    public void updateEntity(TraineeEntity existing, UpdateTraineeProfileRequest request) {
+        UserEntity user = existing.getUser();
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
-        user.setUsername(existingUser.getUsername());
-        user.setPassword(existingUser.getPassword());
-        user.setActive(existingUser.isActive());
 
-        TraineeEntity entity = new TraineeEntity();
-        entity.setId(existing.getId());
-        entity.setUser(user);
-        entity.setDateOfBirth(request.dateOfBirth());
-        entity.setAddress(request.address());
-        entity.setTrainers(new HashSet<>(existing.getTrainers()));
-        entity.setTrainings(new HashSet<>(existing.getTrainings()));
-        return entity;
+        existing.setDateOfBirth(request.dateOfBirth());
+        existing.setAddress(request.address());
     }
 }
