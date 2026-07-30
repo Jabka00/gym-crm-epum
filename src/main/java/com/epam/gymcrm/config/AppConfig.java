@@ -7,16 +7,21 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
+import org.springframework.stereotype.Controller;
 
 import java.security.SecureRandom;
 
 @Configuration
 @ComponentScan(
         basePackages = "com.epam.gymcrm",
-        excludeFilters = @ComponentScan.Filter(
-                type = FilterType.ASSIGNABLE_TYPE,
-                classes = {WebConfig.class, com.epam.gymcrm.exception.GlobalExceptionHandler.class}
-        )
+        excludeFilters = {
+                @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = {
+                        WebConfig.class,
+                        com.epam.gymcrm.exception.GlobalExceptionHandler.class
+                }),
+                @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = Controller.class),
+                @ComponentScan.Filter(type = FilterType.REGEX, pattern = "com\\.epam\\.gymcrm\\.controller\\..*")
+        }
 )
 @PropertySource("classpath:application.properties")
 @Import({HibernateConfig.class, ValidationConfig.class})

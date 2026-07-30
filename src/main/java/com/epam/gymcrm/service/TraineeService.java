@@ -1,12 +1,13 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.Trainee;
-import com.epam.gymcrm.dto.Trainer;
+import com.epam.gymcrm.dto.RegistrationResult;
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.dto.request.CreateTraineeRequest;
 import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.dto.request.UpdateTraineeRequest;
+import com.epam.gymcrm.dto.response.TraineeProfileResponse;
+import com.epam.gymcrm.dto.response.TrainerShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.exception.InvalidOperationException;
@@ -40,16 +41,19 @@ public class TraineeService {
     private final AuthenticationService authenticationService;
     private final DtoValidator dtoValidator;
 
-    public Trainee createTrainee(CreateTraineeRequest request) {
+    public RegistrationResult createTrainee(CreateTraineeRequest request) {
         dtoValidator.validate(request);
 
         TraineeEntity trainee = traineeMapper.toEntity(request);
         TraineeEntity created = traineeRepository.save(trainee);
         log.info("Trainee profile created: id={}", created.getId());
-        return traineeMapper.toResponse(created);
+        return new RegistrationResult(
+                created.getUser().getUsername(),
+                created.getUser().getPassword()
+        );
     }
 
-    public Trainee updateTrainee(Credentials auth, UpdateTraineeRequest request) {
+    public TraineeProfileResponse updateTrainee(Credentials auth, UpdateTraineeRequest request) {
         authenticationService.authenticateTrainee(auth);
         dtoValidator.validate(request);
 
@@ -59,7 +63,7 @@ public class TraineeService {
         TraineeEntity trainee = traineeMapper.toEntity(existing, request);
         TraineeEntity updated = traineeRepository.save(trainee);
         log.info("Trainee profile updated: id={}", updated.getId());
-        return traineeMapper.toResponse(updated);
+        return traineeMapper.toProfile(updated);
     }
 
     public void deleteTraineeByUsername(Credentials auth, String username) {
@@ -77,7 +81,7 @@ public class TraineeService {
     }
 
     @Transactional(readOnly = true)
-    public Trainee getTraineeByUsername(Credentials auth, String username) {
+    public TraineeProfileResponse getTraineeProfile(Credentials auth, String username) {
         authenticationService.authenticateTrainee(auth);
 
         TraineeEntity trainee = traineeRepository.findByUsername(username)
@@ -86,12 +90,17 @@ public class TraineeService {
                     log.warn("Trainee not found");
                     return new TraineeNotFoundException();
                 });
-        return traineeMapper.toResponse(trainee);
+        return traineeMapper.toProfile(trainee);
     }
 
     public void changePassword(Credentials auth, ChangePasswordRequest request) {
         authenticationService.authenticateTrainee(auth);
         userService.changePassword(request);
+    }
+
+    public void setActivation(Credentials auth, String username, boolean isActive) {
+        authenticationService.authenticateTrainee(auth);
+        userService.setActive(username, isActive);
     }
 
     public void toggleActivation(Credentials auth, ToggleActivationRequest request) {
@@ -131,7 +140,7 @@ public class TraineeService {
     }
 
     @Transactional(readOnly = true)
-    public List<Trainer> getNotAssignedTrainers(Credentials auth, String traineeUsername) {
+    public List<TrainerShortDto> getNotAssignedTrainers(Credentials auth, String traineeUsername) {
         authenticationService.authenticateTrainee(auth);
 
         if (traineeUsername == null || traineeUsername.isBlank()) {
@@ -139,8 +148,7 @@ public class TraineeService {
         }
 
         return trainerRepository.findNotAssignedToTrainee(traineeUsername).stream()
-                .map(trainerMapper::toResponse)
+                .map(trainerMapper::toShort)
                 .toList();
     }
-
 }

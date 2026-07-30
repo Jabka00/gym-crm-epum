@@ -37,6 +37,7 @@
         <hibernate.validator.version>8.0.1.Final</hibernate.validator.version>
         <jackson.version>2.17.2</jackson.version>
         <jakarta.servlet.version>6.0.0</jakarta.servlet.version>
+        <tomcat.version>10.1.34</tomcat.version>
     </properties>
 
     <dependencies>
@@ -53,10 +54,15 @@
         </dependency>
 
         <dependency>
-            <groupId>jakarta.servlet</groupId>
-            <artifactId>jakarta.servlet-api</artifactId>
-            <version>${jakarta.servlet.version}</version>
-            <scope>provided</scope>
+            <groupId>org.apache.tomcat.embed</groupId>
+            <artifactId>tomcat-embed-core</artifactId>
+            <version>${tomcat.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.tomcat.embed</groupId>
+            <artifactId>tomcat-embed-jasper</artifactId>
+            <version>${tomcat.version}</version>
         </dependency>
 
         <dependency>
@@ -200,6 +206,7 @@
                 <version>3.13.0</version>
                 <configuration>
                     <release>${java.version}</release>
+                    <parameters>true</parameters>
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>

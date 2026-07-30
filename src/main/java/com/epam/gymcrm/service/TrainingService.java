@@ -1,8 +1,8 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.Training;
 import com.epam.gymcrm.dto.request.ScheduleTrainingRequest;
+import com.epam.gymcrm.dto.response.TrainingShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingEntity;
@@ -40,7 +40,7 @@ public class TrainingService {
     private final AuthenticationService authenticationService;
     private final DtoValidator dtoValidator;
 
-    public Training createTraining(Credentials auth, ScheduleTrainingRequest request) {
+    public void createTraining(Credentials auth, ScheduleTrainingRequest request) {
         authenticationService.authenticateTrainee(auth);
         dtoValidator.validate(request);
 
@@ -54,11 +54,10 @@ public class TrainingService {
         TrainingEntity training = trainingMapper.toEntity(request, trainee, trainer, trainingType);
         TrainingEntity created = trainingRepository.save(training);
         log.info("Training created: id={}", created.getId());
-        return trainingMapper.toResponse(created);
     }
 
     @Transactional(readOnly = true)
-    public List<Training> getTraineeTrainings(
+    public List<TrainingShortDto> getTraineeTrainings(
             Credentials auth,
             String traineeUsername,
             LocalDate fromDate,
@@ -76,11 +75,11 @@ public class TrainingService {
                 .orElseThrow(TraineeNotFoundException::new)
                 .getId();
 
-        List<Training> trainings = trainingRepository
+        List<TrainingShortDto> trainings = trainingRepository
                 .findByTraineeUsernameAndCriteria(
                         traineeUsername, fromDate, toDate, trainerUsername, trainingTypeName)
                 .stream()
-                .map(trainingMapper::toResponse)
+                .map(trainingMapper::toShortDto)
                 .toList();
 
         log.info("Fetched trainee trainings for id={}, count={}", traineeId, trainings.size());
@@ -88,7 +87,7 @@ public class TrainingService {
     }
 
     @Transactional(readOnly = true)
-    public List<Training> getTrainerTrainings(
+    public List<TrainingShortDto> getTrainerTrainings(
             Credentials auth,
             String trainerUsername,
             LocalDate fromDate,
@@ -105,10 +104,10 @@ public class TrainingService {
                 .orElseThrow(TrainerNotFoundException::new)
                 .getId();
 
-        List<Training> trainings = trainingRepository
+        List<TrainingShortDto> trainings = trainingRepository
                 .findByTrainerUsernameAndCriteria(trainerUsername, fromDate, toDate, traineeUsername)
                 .stream()
-                .map(trainingMapper::toResponse)
+                .map(trainingMapper::toShortDto)
                 .toList();
 
         log.info("Fetched trainer trainings for id={}, count={}", trainerId, trainings.size());

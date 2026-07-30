@@ -47,6 +47,7 @@ public class TrainerRepository {
         return getSession()
                 .createQuery(
                         "FROM TrainerEntity t LEFT JOIN FETCH t.specialization "
+                                + "LEFT JOIN FETCH t.trainees "
                                 + "WHERE t.user.username = :username",
                         TrainerEntity.class)
                 .setParameter("username", username)

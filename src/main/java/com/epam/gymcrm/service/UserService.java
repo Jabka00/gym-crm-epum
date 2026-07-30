@@ -36,13 +36,23 @@ public class UserService {
         log.info("Password changed for user id={}", user.getId());
     }
 
+    public void setActive(String username, boolean isActive) {
+        if (username == null || username.isBlank()) {
+            throw new UserNotFoundException();
+        }
+
+        UserEntity user = userRepository.findByUsername(username)
+                .orElseThrow(UserNotFoundException::new);
+        user.setActive(isActive);
+        userRepository.save(user);
+        log.info("Set activation for user id={}, active={}", user.getId(), user.isActive());
+    }
+
     public void toggleActivation(ToggleActivationRequest request) {
         dtoValidator.validate(request);
 
         UserEntity user = userRepository.findByUsername(request.username())
                 .orElseThrow(UserNotFoundException::new);
-        user.setActive(!user.isActive());
-        userRepository.save(user);
-        log.info("Toggled activation for user id={}, active={}", user.getId(), user.isActive());
+        setActive(request.username(), !user.isActive());
     }
 }

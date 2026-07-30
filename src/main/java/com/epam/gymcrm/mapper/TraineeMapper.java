@@ -3,6 +3,8 @@ package com.epam.gymcrm.mapper;
 import com.epam.gymcrm.dto.Trainee;
 import com.epam.gymcrm.dto.request.CreateTraineeRequest;
 import com.epam.gymcrm.dto.request.UpdateTraineeRequest;
+import com.epam.gymcrm.dto.response.TraineeProfileResponse;
+import com.epam.gymcrm.dto.response.TrainerShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.UserEntity;
 import com.epam.gymcrm.service.PasswordGenerator;
@@ -11,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -27,6 +30,26 @@ public class TraineeMapper {
                 user.getUsername(),
                 entity.getDateOfBirth(),
                 entity.getAddress()
+        );
+    }
+
+    public TraineeProfileResponse toProfile(TraineeEntity entity) {
+        UserEntity user = entity.getUser();
+        List<TrainerShortDto> trainers = entity.getTrainers().stream()
+                .map(trainer -> new TrainerShortDto(
+                        trainer.getUser().getUsername(),
+                        trainer.getUser().getFirstName(),
+                        trainer.getUser().getLastName(),
+                        trainer.getSpecialization().getTypeName()
+                ))
+                .toList();
+        return new TraineeProfileResponse(
+                user.getFirstName(),
+                user.getLastName(),
+                entity.getDateOfBirth(),
+                entity.getAddress(),
+                user.isActive(),
+                trainers
         );
     }
 

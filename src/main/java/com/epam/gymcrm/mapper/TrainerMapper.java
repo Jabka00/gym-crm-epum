@@ -3,6 +3,9 @@ package com.epam.gymcrm.mapper;
 import com.epam.gymcrm.dto.Trainer;
 import com.epam.gymcrm.dto.request.CreateTrainerRequest;
 import com.epam.gymcrm.dto.request.UpdateTrainerRequest;
+import com.epam.gymcrm.dto.response.TraineeShortDto;
+import com.epam.gymcrm.dto.response.TrainerProfileResponse;
+import com.epam.gymcrm.dto.response.TrainerShortDto;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
 import com.epam.gymcrm.entity.UserEntity;
@@ -12,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -26,6 +30,34 @@ public class TrainerMapper {
                 entity.getId(),
                 user.getFirstName() + " " + user.getLastName(),
                 user.getUsername(),
+                entity.getSpecialization().getTypeName()
+        );
+    }
+
+    public TrainerProfileResponse toProfile(TrainerEntity entity) {
+        UserEntity user = entity.getUser();
+        List<TraineeShortDto> trainees = entity.getTrainees().stream()
+                .map(trainee -> new TraineeShortDto(
+                        trainee.getUser().getUsername(),
+                        trainee.getUser().getFirstName(),
+                        trainee.getUser().getLastName()
+                ))
+                .toList();
+        return new TrainerProfileResponse(
+                user.getFirstName(),
+                user.getLastName(),
+                entity.getSpecialization().getTypeName(),
+                user.isActive(),
+                trainees
+        );
+    }
+
+    public TrainerShortDto toShort(TrainerEntity entity) {
+        UserEntity user = entity.getUser();
+        return new TrainerShortDto(
+                user.getUsername(),
+                user.getFirstName(),
+                user.getLastName(),
                 entity.getSpecialization().getTypeName()
         );
     }
