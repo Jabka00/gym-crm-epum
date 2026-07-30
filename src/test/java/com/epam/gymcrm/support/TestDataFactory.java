@@ -1,15 +1,15 @@
 package com.epam.gymcrm.support;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.Trainee;
-import com.epam.gymcrm.dto.Trainer;
-import com.epam.gymcrm.dto.Training;
 import com.epam.gymcrm.dto.request.CreateTraineeRequest;
 import com.epam.gymcrm.dto.request.CreateTrainerRequest;
 import com.epam.gymcrm.dto.request.ScheduleTrainingRequest;
-import com.epam.gymcrm.dto.request.UpdateTraineeRequest;
-import com.epam.gymcrm.dto.request.UpdateTrainerRequest;
-import com.epam.gymcrm.dto.request.UserInfo;
+import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
+import com.epam.gymcrm.dto.request.UpdateTrainerProfileRequest;
+import com.epam.gymcrm.dto.response.TraineeProfileResponse;
+import com.epam.gymcrm.dto.response.TrainerProfileResponse;
+import com.epam.gymcrm.dto.response.TrainerShortDto;
+import com.epam.gymcrm.dto.response.TrainingShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingEntity;
@@ -19,6 +19,7 @@ import com.epam.gymcrm.model.TrainingType;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 
 public final class TestDataFactory {
 
@@ -156,49 +157,57 @@ public final class TestDataFactory {
 
     public static CreateTraineeRequest createTraineeRequest() {
         return new CreateTraineeRequest(
-                new UserInfo("Jane", "Doe"),
+                "Jane",
+                "Doe",
                 LocalDate.of(1998, 5, 20),
                 "Kyiv");
     }
 
     public static CreateTraineeRequest createTraineeRequest(String firstName, String lastName) {
         return new CreateTraineeRequest(
-                new UserInfo(firstName, lastName),
+                firstName,
+                lastName,
                 LocalDate.of(1998, 5, 20),
                 "Kyiv");
     }
 
-    public static UpdateTraineeRequest updateTraineeRequest(long id) {
-        return new UpdateTraineeRequest(
-                id,
-                new UserInfo("Alice", "Walker"),
+    public static UpdateTraineeProfileRequest updateTraineeProfileRequest() {
+        return new UpdateTraineeProfileRequest(
+                "Alice",
+                "Walker",
                 LocalDate.of(1995, 4, 12),
                 "Kyiv");
     }
 
-    public static Trainee traineeResponse(long id, String username) {
-        return new Trainee(
-                id,
-                "Alice Walker",
-                username,
+    public static TraineeProfileResponse traineeProfileResponse() {
+        return new TraineeProfileResponse(
+                "Alice",
+                "Walker",
                 LocalDate.of(1995, 4, 12),
-                "Kyiv");
+                "Kyiv",
+                true,
+                List.of());
     }
 
-    public static Trainer trainerResponse(long id, String username) {
-        return new Trainer(
-                id,
-                "John Smith",
-                username,
-                TrainingType.YOGA);
+    public static TrainerShortDto trainerShortDto(String username) {
+        return new TrainerShortDto(username, "John", "Smith", TrainingType.YOGA);
     }
 
     public static CreateTrainerRequest createTrainerRequest(TrainingType specialization) {
-        return new CreateTrainerRequest(new UserInfo("John", "Smith"), specialization);
+        return new CreateTrainerRequest("John", "Smith", specialization);
     }
 
-    public static UpdateTrainerRequest updateTrainerRequest(long id, TrainingType specialization) {
-        return new UpdateTrainerRequest(id, new UserInfo("John", "Smith"), specialization);
+    public static UpdateTrainerProfileRequest updateTrainerProfileRequest() {
+        return new UpdateTrainerProfileRequest("John", "Smith");
+    }
+
+    public static TrainerProfileResponse trainerProfileResponse() {
+        return new TrainerProfileResponse(
+                "John",
+                "Smith",
+                TrainingType.YOGA,
+                true,
+                List.of());
     }
 
     public static ScheduleTrainingRequest scheduleTrainingRequest(
@@ -217,16 +226,14 @@ public final class TestDataFactory {
                 Duration.ofMinutes(60));
     }
 
-    public static Training trainingResponse(long id) {
-        return new Training(
-                id,
+    public static TrainingShortDto trainingShortDto() {
+        return new TrainingShortDto(
                 "Morning Yoga",
-                TrainingType.YOGA,
                 LocalDate.of(2024, 3, 1),
-                Duration.ofMinutes(60),
-                1L,
-                2L
-        );
+                TrainingType.YOGA,
+                60,
+                "John Smith",
+                "Alice Walker");
     }
 
     public static ScheduleTrainingRequest scheduleTrainingRequestWithoutName(long traineeId, long trainerId) {
@@ -237,14 +244,6 @@ public final class TestDataFactory {
                 TrainingType.YOGA,
                 LocalDate.of(2024, 3, 1),
                 Duration.ofMinutes(60));
-    }
-
-    public static UpdateTraineeRequest updateTraineeRequestWithoutId() {
-        return new UpdateTraineeRequest(
-                null,
-                new UserInfo("Jane", "Doe"),
-                LocalDate.of(1998, 5, 20),
-                "Kyiv");
     }
 
     public static TrainingEntity createDefaultTraining(Long traineeId, Long trainerId) {

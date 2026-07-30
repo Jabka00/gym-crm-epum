@@ -70,6 +70,7 @@ public class TrainingService {
         if (traineeUsername == null || traineeUsername.isBlank()) {
             throw new ValidationException("Trainee username is required");
         }
+        authenticationService.requireSameUser(auth, traineeUsername);
 
         Long traineeId = traineeRepository.findByUsername(traineeUsername)
                 .orElseThrow(TraineeNotFoundException::new)
@@ -99,6 +100,7 @@ public class TrainingService {
         if (trainerUsername == null || trainerUsername.isBlank()) {
             throw new ValidationException("Trainer username is required");
         }
+        authenticationService.requireSameUser(auth, trainerUsername);
 
         Long trainerId = trainerRepository.findByUsername(trainerUsername)
                 .orElseThrow(TrainerNotFoundException::new)

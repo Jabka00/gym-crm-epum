@@ -1,6 +1,5 @@
 package com.epam.gymcrm.mapper;
 
-import com.epam.gymcrm.dto.Training;
 import com.epam.gymcrm.dto.request.ScheduleTrainingRequest;
 import com.epam.gymcrm.dto.response.TrainingShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
@@ -10,22 +9,8 @@ import com.epam.gymcrm.entity.TrainingTypeEntity;
 import com.epam.gymcrm.entity.UserEntity;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
-
 @Component
 public class TrainingMapper {
-
-    public Training toResponse(TrainingEntity entity) {
-        return new Training(
-                entity.getId(),
-                entity.getTrainingName(),
-                entity.getTrainingType().getTypeName(),
-                entity.getTrainingDate(),
-                Duration.ofMinutes(entity.getDurationMinutes()),
-                entity.getTrainee().getId(),
-                entity.getTrainer().getId()
-        );
-    }
 
     public TrainingShortDto toShortDto(TrainingEntity entity) {
         UserEntity traineeUser = entity.getTrainee().getUser();

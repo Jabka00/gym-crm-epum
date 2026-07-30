@@ -1,17 +1,15 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.RegistrationResult;
-import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.dto.request.CreateTrainerRequest;
-import com.epam.gymcrm.dto.request.UpdateTrainerRequest;
+import com.epam.gymcrm.dto.request.UpdateTrainerProfileRequest;
+import com.epam.gymcrm.dto.response.RegistrationResponse;
 import com.epam.gymcrm.dto.response.TrainerProfileResponse;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
 import com.epam.gymcrm.exception.DualRoleException;
 import com.epam.gymcrm.exception.TrainerNotFoundException;
 import com.epam.gymcrm.exception.TrainingTypeNotFoundException;
-import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TrainerMapper;
 import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
@@ -36,7 +34,7 @@ public class TrainerService {
     private final DtoValidator dtoValidator;
 
     @Transactional
-    public RegistrationResult createTrainer(CreateTrainerRequest request) {
+    public RegistrationResponse createTrainer(CreateTrainerRequest request) {
         dtoValidator.validate(request);
 
         TrainingTypeEntity specialization = trainingTypeRepository.findByTypeName(request.specialization())
@@ -50,36 +48,32 @@ public class TrainerService {
 
         TrainerEntity created = trainerRepository.save(trainer);
         log.info("Trainer profile created: id={}", created.getId());
-        return new RegistrationResult(
+        return new RegistrationResponse(
                 created.getUser().getUsername(),
                 created.getUser().getPassword()
         );
     }
 
     @Transactional
-    public TrainerProfileResponse updateTrainer(Credentials auth, UpdateTrainerRequest request) {
+    public TrainerProfileResponse updateTrainer(
+            Credentials auth, String username, UpdateTrainerProfileRequest request) {
         authenticationService.authenticateTrainer(auth);
+        authenticationService.requireSameUser(auth, username);
         dtoValidator.validate(request);
 
-        TrainerEntity existing = trainerRepository.findById(request.id())
-                .orElseThrow(() -> new TrainerNotFoundException(request.id()));
+        TrainerEntity existing = trainerRepository.findByUsername(username)
+                .orElseThrow(TrainerNotFoundException::new);
 
         TrainerEntity trainer = trainerMapper.toEntity(existing, request, existing.getSpecialization());
         TrainerEntity updated = trainerRepository.save(trainer);
         log.info("Trainer profile updated: id={}", updated.getId());
-
-        return trainerRepository.findByUsername(updated.getUser().getUsername())
-                .map(trainerMapper::toProfile)
-                .orElseGet(() -> trainerMapper.toProfile(updated));
+        return trainerMapper.toProfile(updated);
     }
 
     @Transactional(readOnly = true)
     public TrainerProfileResponse getTrainerProfile(Credentials auth, String username) {
         authenticationService.authenticateTrainer(auth);
-
-        if (username == null || username.isBlank()) {
-            throw new ValidationException("Trainer username cannot be null or empty");
-        }
+        authenticationService.requireSameUser(auth, username);
 
         TrainerEntity trainer = trainerRepository.findByUsername(username)
                 .filter(t -> t.getUser().isActive())
@@ -90,13 +84,9 @@ public class TrainerService {
         return trainerMapper.toProfile(trainer);
     }
 
-    public void changePassword(Credentials auth, ChangePasswordRequest request) {
-        authenticationService.authenticateTrainer(auth);
-        userService.changePassword(request);
-    }
-
     public void setActivation(Credentials auth, String username, boolean isActive) {
         authenticationService.authenticateTrainer(auth);
+        authenticationService.requireSameUser(auth, username);
         userService.setActive(username, isActive);
     }
 }

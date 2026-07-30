@@ -1,8 +1,7 @@
 package com.epam.gymcrm.mapper;
 
-import com.epam.gymcrm.dto.Trainee;
 import com.epam.gymcrm.dto.request.CreateTraineeRequest;
-import com.epam.gymcrm.dto.request.UpdateTraineeRequest;
+import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
 import com.epam.gymcrm.dto.response.TraineeProfileResponse;
 import com.epam.gymcrm.dto.response.TrainerShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
@@ -21,17 +20,6 @@ public class TraineeMapper {
 
     private final UsernameGenerator usernameGenerator;
     private final PasswordGenerator passwordGenerator;
-
-    public Trainee toResponse(TraineeEntity entity) {
-        UserEntity user = entity.getUser();
-        return new Trainee(
-                entity.getId(),
-                user.getFirstName() + " " + user.getLastName(),
-                user.getUsername(),
-                entity.getDateOfBirth(),
-                entity.getAddress()
-        );
-    }
 
     public TraineeProfileResponse toProfile(TraineeEntity entity) {
         UserEntity user = entity.getUser();
@@ -55,10 +43,10 @@ public class TraineeMapper {
 
     public TraineeEntity toEntity(CreateTraineeRequest request) {
         UserEntity user = new UserEntity();
-        user.setFirstName(request.user().firstName());
-        user.setLastName(request.user().lastName());
+        user.setFirstName(request.firstName());
+        user.setLastName(request.lastName());
         user.setUsername(usernameGenerator.generateUniqueUsername(
-                request.user().firstName(), request.user().lastName()));
+                request.firstName(), request.lastName()));
         user.setPassword(passwordGenerator.generatePassword());
         user.setActive(true);
 
@@ -69,13 +57,13 @@ public class TraineeMapper {
         return entity;
     }
 
-    public TraineeEntity toEntity(TraineeEntity existing, UpdateTraineeRequest request) {
+    public TraineeEntity toEntity(TraineeEntity existing, UpdateTraineeProfileRequest request) {
         UserEntity existingUser = existing.getUser();
 
         UserEntity user = new UserEntity();
         user.setId(existingUser.getId());
-        user.setFirstName(request.user().firstName());
-        user.setLastName(request.user().lastName());
+        user.setFirstName(request.firstName());
+        user.setLastName(request.lastName());
         user.setUsername(existingUser.getUsername());
         user.setPassword(existingUser.getPassword());
         user.setActive(existingUser.isActive());

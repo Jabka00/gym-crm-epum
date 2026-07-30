@@ -1,14 +1,15 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.Training;
 import com.epam.gymcrm.dto.request.ScheduleTrainingRequest;
+import com.epam.gymcrm.dto.response.TrainingShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
 import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
+import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TrainingMapper;
 import com.epam.gymcrm.model.TrainingType;
@@ -34,7 +35,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -72,10 +73,6 @@ class TrainingServiceTest {
     @BeforeEach
     void setUp() {
         auth = TestDataFactory.credentials();
-        lenient().when(authenticationService.matchesTraineeCredentials(auth.username(), auth.password()))
-                .thenReturn(true);
-        lenient().when(authenticationService.matchesTrainerCredentials(auth.username(), auth.password()))
-                .thenReturn(true);
     }
 
     @Test
@@ -125,31 +122,27 @@ class TrainingServiceTest {
         TrainingTypeEntity trainingType = TestDataFactory.yogaTypeEntity();
         TrainingEntity toSave = TestDataFactory.createDefaultTraining(1L, 2L);
         TrainingEntity saved = TestDataFactory.trainingWithId(10L, 1L, 2L);
-        Training expected = TestDataFactory.trainingResponse(10L);
 
         when(traineeRepository.findById(1L)).thenReturn(Optional.of(trainee));
         when(trainerRepository.findById(2L)).thenReturn(Optional.of(trainer));
         when(trainingTypeRepository.findByTypeName(TrainingType.YOGA)).thenReturn(Optional.of(trainingType));
         when(trainingMapper.toEntity(request, trainee, trainer, trainingType)).thenReturn(toSave);
         when(trainingRepository.save(toSave)).thenReturn(saved);
-        when(trainingMapper.toResponse(saved)).thenReturn(expected);
 
-        Training actual = trainingService.createTraining(auth, request);
+        trainingService.createTraining(auth, request);
 
-        assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
-        verify(authenticationService, times(1)).matchesTraineeCredentials(auth.username(), auth.password());
+        verify(authenticationService, times(1)).authenticateTrainee(auth);
         verify(traineeRepository, times(1)).findById(1L);
         verify(trainerRepository, times(1)).findById(2L);
         verify(trainingTypeRepository, times(1)).findByTypeName(TrainingType.YOGA);
         verify(trainingMapper, times(1)).toEntity(request, trainee, trainer, trainingType);
         verify(trainingRepository, times(1)).save(toSave);
-        verify(trainingMapper, times(1)).toResponse(saved);
     }
 
     @Test
     void shouldRejectUnauthenticatedCreateTraining() {
         ScheduleTrainingRequest request = TestDataFactory.scheduleTrainingRequest(1L, 2L, TrainingType.YOGA);
-        when(authenticationService.matchesTraineeCredentials(auth.username(), auth.password())).thenReturn(false);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
 
         assertThatThrownBy(() -> trainingService.createTraining(auth, request))
                 .isInstanceOf(AuthenticationException.class);
@@ -192,16 +185,18 @@ class TrainingServiceTest {
     @Test
     void shouldGetTraineeTrainings() {
         TrainingEntity training = TestDataFactory.trainingWithId(10L, 1L, 2L);
-        Training trainingResponse = TestDataFactory.trainingResponse(10L);
+        TrainingShortDto trainingShort = TestDataFactory.trainingShortDto();
+        when(traineeRepository.findByUsername("Alice.Walker"))
+                .thenReturn(Optional.of(TestDataFactory.traineeWithId(1L, "Alice.Walker")));
         when(trainingRepository.findByTraineeUsernameAndCriteria(
                 "Alice.Walker",
                 LocalDate.of(2024, 3, 1),
                 LocalDate.of(2024, 3, 31),
                 "John.Smith",
                 TrainingType.YOGA)).thenReturn(List.of(training));
-        when(trainingMapper.toResponse(training)).thenReturn(trainingResponse);
+        when(trainingMapper.toShortDto(training)).thenReturn(trainingShort);
 
-        List<Training> actual = trainingService.getTraineeTrainings(
+        List<TrainingShortDto> actual = trainingService.getTraineeTrainings(
                 auth,
                 "Alice.Walker",
                 LocalDate.of(2024, 3, 1),
@@ -209,8 +204,8 @@ class TrainingServiceTest {
                 "John.Smith",
                 TrainingType.YOGA);
 
-        assertThat(actual).containsExactly(trainingResponse);
-        verify(authenticationService, times(1)).matchesTraineeCredentials(auth.username(), auth.password());
+        assertThat(actual).containsExactly(trainingShort);
+        verify(authenticationService, times(1)).authenticateTrainee(auth);
         verify(trainingRepository, times(1)).findByTraineeUsernameAndCriteria(
                 "Alice.Walker",
                 LocalDate.of(2024, 3, 1),
@@ -221,24 +216,27 @@ class TrainingServiceTest {
 
     @Test
     void shouldGetTrainerTrainings() {
+        Credentials trainerAuth = TestDataFactory.credentials("John.Smith", "secret1234");
         TrainingEntity training = TestDataFactory.trainingWithId(10L, 1L, 2L);
-        Training trainingResponse = TestDataFactory.trainingResponse(10L);
+        TrainingShortDto trainingShort = TestDataFactory.trainingShortDto();
+        when(trainerRepository.findByUsername("John.Smith"))
+                .thenReturn(Optional.of(TestDataFactory.trainerWithId(2L, "John.Smith")));
         when(trainingRepository.findByTrainerUsernameAndCriteria(
                 "John.Smith",
                 LocalDate.of(2024, 1, 1),
                 LocalDate.of(2024, 12, 31),
                 null)).thenReturn(List.of(training));
-        when(trainingMapper.toResponse(training)).thenReturn(trainingResponse);
+        when(trainingMapper.toShortDto(training)).thenReturn(trainingShort);
 
-        List<Training> actual = trainingService.getTrainerTrainings(
-                auth,
+        List<TrainingShortDto> actual = trainingService.getTrainerTrainings(
+                trainerAuth,
                 "John.Smith",
                 LocalDate.of(2024, 1, 1),
                 LocalDate.of(2024, 12, 31),
                 null);
 
-        assertThat(actual).containsExactly(trainingResponse);
-        verify(authenticationService, times(1)).matchesTrainerCredentials(auth.username(), auth.password());
+        assertThat(actual).containsExactly(trainingShort);
+        verify(authenticationService, times(1)).authenticateTrainer(trainerAuth);
         verify(trainingRepository, times(1)).findByTrainerUsernameAndCriteria(
                 "John.Smith",
                 LocalDate.of(2024, 1, 1),
@@ -248,26 +246,27 @@ class TrainingServiceTest {
 
     @Test
     void shouldRejectUnauthenticatedTraineeTrainingsLookup() {
-        when(authenticationService.matchesTraineeCredentials(auth.username(), auth.password())).thenReturn(false);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
 
         assertThatThrownBy(() -> trainingService.getTraineeTrainings(
                 auth, "Alice.Walker", null, null, null, null))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).matchesTraineeCredentials(auth.username(), auth.password());
+        verify(authenticationService, times(1)).authenticateTrainee(auth);
         verify(trainingRepository, never()).findByTraineeUsernameAndCriteria(
                 "Alice.Walker", null, null, null, null);
     }
 
     @Test
     void shouldRejectUnauthenticatedTrainerTrainingsLookup() {
-        when(authenticationService.matchesTrainerCredentials(auth.username(), auth.password())).thenReturn(false);
+        Credentials trainerAuth = TestDataFactory.credentials("John.Smith", "secret1234");
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainer(trainerAuth);
 
         assertThatThrownBy(() -> trainingService.getTrainerTrainings(
-                auth, "John.Smith", null, null, null))
+                trainerAuth, "John.Smith", null, null, null))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).matchesTrainerCredentials(auth.username(), auth.password());
+        verify(authenticationService, times(1)).authenticateTrainer(trainerAuth);
         verify(trainingRepository, never()).findByTrainerUsernameAndCriteria(
                 "John.Smith", null, null, null);
     }
@@ -330,16 +329,16 @@ class TrainingServiceTest {
     }
 
     @Test
-    void trainingMapperShouldMapEntityToResponse() {
+    void trainingMapperShouldMapEntityToShortDto() {
         TrainingMapper mapper = new TrainingMapper();
         TrainingEntity entity = TestDataFactory.trainingWithSeedAssociations(10L);
 
-        Training actual = mapper.toResponse(entity);
+        TrainingShortDto actual = mapper.toShortDto(entity);
 
-        assertThat(actual.id()).isEqualTo(10L);
-        assertThat(actual.name()).isEqualTo("Morning Yoga");
-        assertThat(actual.type()).isEqualTo(TrainingType.YOGA);
-        assertThat(actual.traineeId()).isEqualTo(4L);
-        assertThat(actual.trainerId()).isEqualTo(1L);
+        assertThat(actual.trainingName()).isEqualTo("Morning Yoga");
+        assertThat(actual.trainingType()).isEqualTo(TrainingType.YOGA);
+        assertThat(actual.trainingDuration()).isEqualTo(60);
+        assertThat(actual.trainerName()).isEqualTo("John Smith");
+        assertThat(actual.traineeName()).isEqualTo("Alice Walker");
     }
 }

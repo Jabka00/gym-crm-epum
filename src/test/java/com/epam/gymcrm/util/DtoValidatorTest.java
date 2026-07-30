@@ -1,15 +1,13 @@
 package com.epam.gymcrm.util;
 
-import com.epam.gymcrm.model.TrainingType;
-import com.epam.gymcrm.exception.ValidationException;
-
+import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.dto.request.CreateTraineeRequest;
 import com.epam.gymcrm.dto.request.CreateTrainerRequest;
 import com.epam.gymcrm.dto.request.ScheduleTrainingRequest;
-import com.epam.gymcrm.dto.request.UpdateTraineeRequest;
-import com.epam.gymcrm.dto.request.UpdateTrainerRequest;
-import com.epam.gymcrm.dto.request.UserInfo;
-import com.epam.gymcrm.dto.Credentials;
+import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
+import com.epam.gymcrm.dto.request.UpdateTrainerProfileRequest;
+import com.epam.gymcrm.exception.ValidationException;
+import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.support.TestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,12 +40,12 @@ class DtoValidatorTest {
 
         assertThatThrownBy(() -> dtoValidator.validate(dto))
                 .isInstanceOf(ValidationException.class)
-                .hasMessageContaining("First name is required");
+                .hasMessageContaining("First name cannot be null or empty");
     }
 
     @Test
     void shouldRejectTrainerWithoutSpecialization() {
-        CreateTrainerRequest dto = new CreateTrainerRequest(new UserInfo("John", "Smith"), null);
+        CreateTrainerRequest dto = new CreateTrainerRequest("John", "Smith", null);
 
         assertThatThrownBy(() -> dtoValidator.validate(dto))
                 .isInstanceOf(ValidationException.class)
@@ -63,12 +61,13 @@ class DtoValidatorTest {
     }
 
     @Test
-    void shouldRejectUpdateWithoutId() {
-        UpdateTraineeRequest dto = TestDataFactory.updateTraineeRequestWithoutId();
+    void shouldRejectUpdateWithBlankFirstName() {
+        UpdateTraineeProfileRequest dto = new UpdateTraineeProfileRequest(
+                " ", "Walker", LocalDate.of(1995, 4, 12), "Kyiv");
 
         assertThatThrownBy(() -> dtoValidator.validate(dto))
                 .isInstanceOf(ValidationException.class)
-                .hasMessageContaining("Trainee id is required");
+                .hasMessageContaining("First name cannot be null or empty");
     }
 
     @Test
@@ -80,7 +79,8 @@ class DtoValidatorTest {
     @Test
     void shouldRejectFutureDateOfBirth() {
         CreateTraineeRequest dto = new CreateTraineeRequest(
-                new UserInfo("Jane", "Doe"),
+                "Jane",
+                "Doe",
                 LocalDate.now().plusDays(1),
                 "Kyiv");
 
@@ -114,12 +114,11 @@ class DtoValidatorTest {
     }
 
     @Test
-    void shouldRejectTrainerUpdateWithoutId() {
-        UpdateTrainerRequest dto = new UpdateTrainerRequest(
-                null, new UserInfo("John", "Smith"), TrainingType.YOGA);
+    void shouldRejectTrainerUpdateWithBlankFirstName() {
+        UpdateTrainerProfileRequest dto = new UpdateTrainerProfileRequest(" ", "Smith");
 
         assertThatThrownBy(() -> dtoValidator.validate(dto))
                 .isInstanceOf(ValidationException.class)
-                .hasMessageContaining("Trainer id is required");
+                .hasMessageContaining("First name cannot be null or empty");
     }
 }

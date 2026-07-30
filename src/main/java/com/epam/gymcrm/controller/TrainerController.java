@@ -1,19 +1,12 @@
 package com.epam.gymcrm.controller;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.RegistrationResult;
 import com.epam.gymcrm.dto.request.ActivateDeactivateRequest;
 import com.epam.gymcrm.dto.request.CreateTrainerRequest;
-import com.epam.gymcrm.dto.request.TrainerRegistrationRequest;
 import com.epam.gymcrm.dto.request.UpdateTrainerProfileRequest;
-import com.epam.gymcrm.dto.request.UpdateTrainerRequest;
-import com.epam.gymcrm.dto.request.UserInfo;
 import com.epam.gymcrm.dto.response.RegistrationResponse;
 import com.epam.gymcrm.dto.response.TrainerProfileResponse;
 import com.epam.gymcrm.dto.response.TrainingListResponse;
-import com.epam.gymcrm.entity.TrainerEntity;
-import com.epam.gymcrm.exception.TrainerNotFoundException;
-import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.service.TrainerService;
 import com.epam.gymcrm.service.TrainingService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,7 +40,6 @@ public class TrainerController {
 
     private final TrainerService trainerService;
     private final TrainingService trainingService;
-    private final TrainerRepository trainerRepository;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -55,12 +47,8 @@ public class TrainerController {
     @ApiResponse(responseCode = "201", description = "Trainer registered successfully")
     @ApiResponse(responseCode = "400", description = "Validation error")
     @ApiResponse(responseCode = "409", description = "User already registered as trainee")
-    public RegistrationResponse register(@RequestBody @Valid TrainerRegistrationRequest request) {
-        RegistrationResult result = trainerService.createTrainer(new CreateTrainerRequest(
-                new UserInfo(request.firstName(), request.lastName()),
-                request.specialization()
-        ));
-        return new RegistrationResponse(result.username(), result.plainPassword());
+    public RegistrationResponse register(@RequestBody @Valid CreateTrainerRequest request) {
+        return trainerService.createTrainer(request);
     }
 
     @GetMapping("/{username}")
@@ -88,15 +76,10 @@ public class TrainerController {
             @RequestBody @Valid UpdateTrainerProfileRequest request,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
             @RequestParam("password") @NotBlank String password) {
-        TrainerEntity existing = trainerRepository.findByUsername(username)
-                .orElseThrow(TrainerNotFoundException::new);
         return trainerService.updateTrainer(
                 credentials(reqUsername, password),
-                new UpdateTrainerRequest(
-                        existing.getId(),
-                        new UserInfo(request.firstName(), request.lastName()),
-                        existing.getSpecialization().getTypeName()
-                )
+                username,
+                request
         );
     }
 

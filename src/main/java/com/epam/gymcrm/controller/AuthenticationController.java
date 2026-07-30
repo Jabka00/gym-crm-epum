@@ -1,7 +1,6 @@
 package com.epam.gymcrm.controller;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.request.ChangeLoginRequest;
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.service.AuthenticationService;
 import com.epam.gymcrm.service.UserService;
@@ -48,12 +47,8 @@ public class AuthenticationController {
     @ApiResponse(responseCode = "200", description = "Password changed successfully")
     @ApiResponse(responseCode = "400", description = "Validation error")
     @ApiResponse(responseCode = "401", description = "Invalid credentials")
-    public void changeLogin(@RequestBody @Valid ChangeLoginRequest request) {
+    public void changeLogin(@RequestBody @Valid ChangePasswordRequest request) {
         authenticationService.authenticate(new Credentials(request.username(), request.oldPassword()));
-        userService.changePassword(new ChangePasswordRequest(
-                request.username(),
-                request.oldPassword(),
-                request.newPassword()
-        ));
+        userService.changePassword(request);
     }
 }

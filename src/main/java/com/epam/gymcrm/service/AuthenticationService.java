@@ -1,6 +1,7 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
+import com.epam.gymcrm.exception.AccessDeniedException;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,12 @@ public class AuthenticationService {
     public void authenticateTrainer(Credentials credentials) {
         authenticateInternal(credentials, AuthenticationTarget.TRAINER);
         log.debug("Trainer credentials check: match");
+    }
+
+    public void requireSameUser(Credentials auth, String username) {
+        if (!auth.username().equals(username)) {
+            throw new AccessDeniedException();
+        }
     }
 
     private void authenticateInternal(Credentials credentials, AuthenticationTarget target) {
