@@ -9,20 +9,17 @@ import com.epam.gymcrm.entity.TrainingTypeEntity;
 import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
-import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TrainerMapper;
 import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.repository.TrainingTypeRepository;
 import com.epam.gymcrm.support.TestDataFactory;
-import com.epam.gymcrm.util.DtoValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -56,9 +53,6 @@ class TrainerServiceTest {
     @Mock
     private AuthenticationService authenticationService;
 
-    @Spy
-    private DtoValidator dtoValidator = new DtoValidator();
-
     @Mock
     private TrainerMapper trainerMapper;
 
@@ -70,18 +64,6 @@ class TrainerServiceTest {
     @BeforeEach
     void setUp() {
         auth = TestDataFactory.credentials("John.Smith", "secret1234");
-    }
-
-    @Test
-    void shouldRejectCreateWithoutSpecialization() {
-        CreateTrainerRequest request = new CreateTrainerRequest("John", "Smith", null);
-
-        assertThatThrownBy(() -> trainerService.createTrainer(request))
-                .isInstanceOf(ValidationException.class)
-                .hasMessageContaining("Specialization is required");
-
-        verifyNoInteractions(trainerMapper, trainingTypeRepository);
-        verify(trainerRepository, never()).save(any());
     }
 
     @Test

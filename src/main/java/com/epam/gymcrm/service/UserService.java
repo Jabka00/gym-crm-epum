@@ -6,7 +6,6 @@ import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.exception.UserNotFoundException;
 import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.repository.UserRepository;
-import com.epam.gymcrm.util.DtoValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,12 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final DtoValidator dtoValidator;
 
     @Transactional
     public void changePassword(ChangePasswordRequest request) {
-        dtoValidator.validate(request);
-
         UserEntity user = userRepository.findByUsername(request.username())
                 .orElseThrow(UserNotFoundException::new);
 

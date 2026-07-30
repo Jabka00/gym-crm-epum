@@ -1,9 +1,9 @@
 package com.epam.gymcrm.support;
 
 import com.epam.gymcrm.dto.Credentials;
+import com.epam.gymcrm.dto.request.AddTrainingRequest;
 import com.epam.gymcrm.dto.request.CreateTraineeRequest;
 import com.epam.gymcrm.dto.request.CreateTrainerRequest;
-import com.epam.gymcrm.dto.request.ScheduleTrainingRequest;
 import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
 import com.epam.gymcrm.dto.request.UpdateTrainerProfileRequest;
 import com.epam.gymcrm.dto.response.TraineeProfileResponse;
@@ -17,7 +17,6 @@ import com.epam.gymcrm.entity.TrainingTypeEntity;
 import com.epam.gymcrm.entity.UserEntity;
 import com.epam.gymcrm.model.TrainingType;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -210,20 +209,17 @@ public final class TestDataFactory {
                 List.of());
     }
 
-    public static ScheduleTrainingRequest scheduleTrainingRequest(
-            long traineeId, long trainerId, TrainingType type) {
-        return scheduleTrainingRequest(traineeId, trainerId, type, LocalDate.of(2024, 3, 1));
+    public static AddTrainingRequest addTrainingRequest() {
+        return addTrainingRequest("Alice.Walker", "John.Smith");
     }
 
-    public static ScheduleTrainingRequest scheduleTrainingRequest(
-            long traineeId, long trainerId, TrainingType type, LocalDate date) {
-        return new ScheduleTrainingRequest(
-                traineeId,
-                trainerId,
+    public static AddTrainingRequest addTrainingRequest(String traineeUsername, String trainerUsername) {
+        return new AddTrainingRequest(
+                traineeUsername,
+                trainerUsername,
                 "Morning Yoga",
-                type,
-                date,
-                Duration.ofMinutes(60));
+                LocalDate.of(2024, 3, 1),
+                60);
     }
 
     public static TrainingShortDto trainingShortDto() {
@@ -234,16 +230,6 @@ public final class TestDataFactory {
                 60,
                 "John Smith",
                 "Alice Walker");
-    }
-
-    public static ScheduleTrainingRequest scheduleTrainingRequestWithoutName(long traineeId, long trainerId) {
-        return new ScheduleTrainingRequest(
-                traineeId,
-                trainerId,
-                null,
-                TrainingType.YOGA,
-                LocalDate.of(2024, 3, 1),
-                Duration.ofMinutes(60));
     }
 
     public static TrainingEntity createDefaultTraining(Long traineeId, Long trainerId) {

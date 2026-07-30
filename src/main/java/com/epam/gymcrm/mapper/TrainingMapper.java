@@ -1,6 +1,6 @@
 package com.epam.gymcrm.mapper;
 
-import com.epam.gymcrm.dto.request.ScheduleTrainingRequest;
+import com.epam.gymcrm.dto.request.AddTrainingRequest;
 import com.epam.gymcrm.dto.response.TrainingShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
@@ -26,17 +26,17 @@ public class TrainingMapper {
     }
 
     public TrainingEntity toEntity(
-            ScheduleTrainingRequest request,
+            AddTrainingRequest request,
             TraineeEntity trainee,
             TrainerEntity trainer,
             TrainingTypeEntity trainingType) {
         TrainingEntity entity = new TrainingEntity();
         entity.setTrainee(trainee);
         entity.setTrainer(trainer);
-        entity.setTrainingName(request.name());
+        entity.setTrainingName(request.trainingName());
         entity.setTrainingType(trainingType);
-        entity.setTrainingDate(request.date());
-        entity.setDurationMinutes(Math.toIntExact(request.duration().toMinutes()));
+        entity.setTrainingDate(request.trainingDate());
+        entity.setDurationMinutes(request.trainingDuration());
         return entity;
     }
 }

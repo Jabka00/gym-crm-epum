@@ -14,7 +14,6 @@ import com.epam.gymcrm.mapper.TrainerMapper;
 import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.repository.TrainingTypeRepository;
-import com.epam.gymcrm.util.DtoValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,12 +30,9 @@ public class TrainerService {
     private final TrainerMapper trainerMapper;
     private final UserService userService;
     private final AuthenticationService authenticationService;
-    private final DtoValidator dtoValidator;
 
     @Transactional
     public RegistrationResponse createTrainer(CreateTrainerRequest request) {
-        dtoValidator.validate(request);
-
         TrainingTypeEntity specialization = trainingTypeRepository.findByTypeName(request.specialization())
                 .orElseThrow(() -> new TrainingTypeNotFoundException(request.specialization()));
 
@@ -59,7 +55,6 @@ public class TrainerService {
             Credentials auth, String username, UpdateTrainerProfileRequest request) {
         authenticationService.authenticateTrainer(auth);
         authenticationService.requireSameUser(auth, username);
-        dtoValidator.validate(request);
 
         TrainerEntity existing = trainerRepository.findByUsername(username)
                 .orElseThrow(TrainerNotFoundException::new);

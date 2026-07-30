@@ -1,7 +1,7 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.request.ScheduleTrainingRequest;
+import com.epam.gymcrm.dto.request.AddTrainingRequest;
 import com.epam.gymcrm.dto.response.TrainingShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
@@ -16,18 +16,14 @@ import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.repository.TrainingRepository;
-import com.epam.gymcrm.repository.TrainingTypeRepository;
 import com.epam.gymcrm.support.TestDataFactory;
-import com.epam.gymcrm.util.DtoValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -48,9 +44,6 @@ class TrainingServiceTest {
     private TrainingRepository trainingRepository;
 
     @Mock
-    private TrainingTypeRepository trainingTypeRepository;
-
-    @Mock
     private TraineeRepository traineeRepository;
 
     @Mock
@@ -61,9 +54,6 @@ class TrainingServiceTest {
 
     @Mock
     private AuthenticationService authenticationService;
-
-    @Spy
-    private DtoValidator dtoValidator = new DtoValidator();
 
     @InjectMocks
     private TrainingService trainingService;
@@ -76,109 +66,67 @@ class TrainingServiceTest {
     }
 
     @Test
-    void shouldRejectCreateWithMissingTrainingName() {
-        ScheduleTrainingRequest request = new ScheduleTrainingRequest(
-                1L, 2L, null, TrainingType.YOGA, LocalDate.of(2024, 3, 1), Duration.ofMinutes(60));
-
-        assertThatThrownBy(() -> trainingService.createTraining(auth, request))
-                .isInstanceOf(ValidationException.class)
-                .hasMessageContaining("Name is required");
-
-        verify(trainingMapper, never()).toEntity(
-                any(ScheduleTrainingRequest.class), any(), any(), any());
-    }
-
-    @Test
-    void shouldRejectCreateWithoutTrainerId() {
-        ScheduleTrainingRequest request = new ScheduleTrainingRequest(
-                1L, null, "Morning Yoga", TrainingType.YOGA, LocalDate.of(2024, 3, 1), Duration.ofMinutes(60));
-
-        assertThatThrownBy(() -> trainingService.createTraining(auth, request))
-                .isInstanceOf(ValidationException.class)
-                .hasMessageContaining("Trainer id is required");
-
-        verify(trainingMapper, never()).toEntity(
-                any(ScheduleTrainingRequest.class), any(), any(), any());
-    }
-
-    @Test
-    void shouldRejectCreateWithoutTraineeId() {
-        ScheduleTrainingRequest request = new ScheduleTrainingRequest(
-                null, 2L, "Morning Yoga", TrainingType.YOGA, LocalDate.of(2024, 3, 1), Duration.ofMinutes(60));
-
-        assertThatThrownBy(() -> trainingService.createTraining(auth, request))
-                .isInstanceOf(ValidationException.class)
-                .hasMessageContaining("Trainee id is required");
-
-        verify(trainingMapper, never()).toEntity(
-                any(ScheduleTrainingRequest.class), any(), any(), any());
-    }
-
-    @Test
     void shouldCreateTraining() {
-        ScheduleTrainingRequest request = TestDataFactory.scheduleTrainingRequest(1L, 2L, TrainingType.YOGA);
+        AddTrainingRequest request = TestDataFactory.addTrainingRequest();
         TraineeEntity trainee = TestDataFactory.traineeWithId(1L, "Alice.Walker");
         TrainerEntity trainer = TestDataFactory.trainerWithId(2L, "John.Smith");
-        TrainingTypeEntity trainingType = TestDataFactory.yogaTypeEntity();
+        TrainingTypeEntity trainingType = trainer.getSpecialization();
         TrainingEntity toSave = TestDataFactory.createDefaultTraining(1L, 2L);
         TrainingEntity saved = TestDataFactory.trainingWithId(10L, 1L, 2L);
 
-        when(traineeRepository.findById(1L)).thenReturn(Optional.of(trainee));
-        when(trainerRepository.findById(2L)).thenReturn(Optional.of(trainer));
-        when(trainingTypeRepository.findByTypeName(TrainingType.YOGA)).thenReturn(Optional.of(trainingType));
+        when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(trainee));
+        when(trainerRepository.findByUsername("John.Smith")).thenReturn(Optional.of(trainer));
         when(trainingMapper.toEntity(request, trainee, trainer, trainingType)).thenReturn(toSave);
         when(trainingRepository.save(toSave)).thenReturn(saved);
 
         trainingService.createTraining(auth, request);
 
         verify(authenticationService, times(1)).authenticateTrainee(auth);
-        verify(traineeRepository, times(1)).findById(1L);
-        verify(trainerRepository, times(1)).findById(2L);
-        verify(trainingTypeRepository, times(1)).findByTypeName(TrainingType.YOGA);
+        verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
+        verify(trainerRepository, times(1)).findByUsername("John.Smith");
         verify(trainingMapper, times(1)).toEntity(request, trainee, trainer, trainingType);
         verify(trainingRepository, times(1)).save(toSave);
     }
 
     @Test
     void shouldRejectUnauthenticatedCreateTraining() {
-        ScheduleTrainingRequest request = TestDataFactory.scheduleTrainingRequest(1L, 2L, TrainingType.YOGA);
+        AddTrainingRequest request = TestDataFactory.addTrainingRequest();
         doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
 
         assertThatThrownBy(() -> trainingService.createTraining(auth, request))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(traineeRepository, never()).findById(any());
+        verify(traineeRepository, never()).findByUsername(any());
         verify(trainingRepository, never()).save(any());
     }
 
     @Test
     void shouldThrowWhenCreatingTrainingForMissingTrainee() {
-        ScheduleTrainingRequest request = TestDataFactory.scheduleTrainingRequest(1L, 2L, TrainingType.YOGA);
-        when(traineeRepository.findById(1L)).thenReturn(Optional.empty());
+        AddTrainingRequest request = TestDataFactory.addTrainingRequest();
+        when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> trainingService.createTraining(auth, request))
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessageContaining("Trainee");
 
-        verify(traineeRepository, times(1)).findById(1L);
-        verify(trainerRepository, never()).findById(2L);
-        verify(trainingTypeRepository, never()).findByTypeName(TrainingType.YOGA);
+        verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
+        verify(trainerRepository, never()).findByUsername(any());
         verify(trainingRepository, never()).save(any());
     }
 
     @Test
     void shouldThrowWhenCreatingTrainingForMissingTrainer() {
-        ScheduleTrainingRequest request = TestDataFactory.scheduleTrainingRequest(1L, 2L, TrainingType.YOGA);
-        when(traineeRepository.findById(1L)).thenReturn(Optional.of(TestDataFactory.traineeWithId(1L, "Alice.Walker")));
-        when(trainerRepository.findById(2L)).thenReturn(Optional.empty());
+        AddTrainingRequest request = TestDataFactory.addTrainingRequest();
+        when(traineeRepository.findByUsername("Alice.Walker"))
+                .thenReturn(Optional.of(TestDataFactory.traineeWithId(1L, "Alice.Walker")));
+        when(trainerRepository.findByUsername("John.Smith")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> trainingService.createTraining(auth, request))
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessageContaining("Trainer");
 
-        verify(traineeRepository, times(1)).findById(1L);
-        verify(trainerRepository, times(1)).findById(2L);
-        verify(trainingTypeRepository, never()).findByTypeName(TrainingType.YOGA);
+        verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
+        verify(trainerRepository, times(1)).findByUsername("John.Smith");
         verify(trainingRepository, never()).save(any());
     }
 
@@ -272,19 +220,6 @@ class TrainingServiceTest {
     }
 
     @Test
-    void shouldThrowWhenTrainingTypeMissingOnCreate() {
-        ScheduleTrainingRequest request = TestDataFactory.scheduleTrainingRequest(1L, 2L, TrainingType.PILATES);
-        when(traineeRepository.findById(1L)).thenReturn(Optional.of(TestDataFactory.traineeWithId(1L, "Alice.Walker")));
-        when(trainerRepository.findById(2L)).thenReturn(Optional.of(TestDataFactory.trainerWithId(2L, "John.Smith")));
-        when(trainingTypeRepository.findByTypeName(TrainingType.PILATES)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> trainingService.createTraining(auth, request))
-                .isInstanceOf(EntityNotFoundException.class);
-
-        verify(trainingRepository, never()).save(any());
-    }
-
-    @Test
     void shouldRejectBlankTraineeUsernameOnTrainingsLookup() {
         assertThatThrownBy(() -> trainingService.getTraineeTrainings(auth, " ", null, null, null, null))
                 .isInstanceOf(ValidationException.class);
@@ -301,22 +236,12 @@ class TrainingServiceTest {
     }
 
     @Test
-    void shouldRejectCreateWithDurationShorterThanFifteenMinutes() {
-        ScheduleTrainingRequest request = new ScheduleTrainingRequest(
-                1L, 2L, "Morning Yoga", TrainingType.YOGA, LocalDate.of(2024, 3, 1), Duration.ofSeconds(30));
-
-        assertThatThrownBy(() -> trainingService.createTraining(auth, request))
-                .isInstanceOf(ValidationException.class)
-                .hasMessageContaining("Duration must be at least 15 minutes");
-    }
-
-    @Test
-    void trainingMapperShouldMapScheduleRequestToEntity() {
+    void trainingMapperShouldMapAddRequestToEntity() {
         TrainingMapper mapper = new TrainingMapper();
-        ScheduleTrainingRequest request = TestDataFactory.scheduleTrainingRequest(4L, 1L, TrainingType.YOGA);
+        AddTrainingRequest request = TestDataFactory.addTrainingRequest();
         TraineeEntity trainee = TestDataFactory.traineeWithId(4L, "Alice.Walker");
         TrainerEntity trainer = TestDataFactory.trainerWithId(1L, "John.Smith");
-        TrainingTypeEntity type = TestDataFactory.yogaTypeEntity();
+        TrainingTypeEntity type = trainer.getSpecialization();
 
         TrainingEntity actual = mapper.toEntity(request, trainee, trainer, type);
 

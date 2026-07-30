@@ -4,15 +4,12 @@ import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.entity.UserEntity;
 import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
-import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.repository.UserRepository;
 import com.epam.gymcrm.support.TestDataFactory;
-import com.epam.gymcrm.util.DtoValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
@@ -30,9 +27,6 @@ class UserServiceTest {
 
     @Mock
     private UserRepository userRepository;
-
-    @Spy
-    private DtoValidator dtoValidator = new DtoValidator();
 
     @InjectMocks
     private UserService userService;
@@ -67,16 +61,6 @@ class UserServiceTest {
     }
 
     @Test
-    void shouldRejectWeakNewPassword() {
-        assertThatThrownBy(() -> userService.changePassword(
-                        new ChangePasswordRequest("Alice.Walker", "secret1234", "weak")))
-                .isInstanceOf(ValidationException.class);
-
-        verify(userRepository, never()).findByUsername(any());
-        verify(userRepository, never()).save(any());
-    }
-
-    @Test
     void shouldThrowWhenUserNotFoundDuringPasswordChange() {
         when(userRepository.findByUsername("Missing.User")).thenReturn(Optional.empty());
 
@@ -85,14 +69,5 @@ class UserServiceTest {
                 .isInstanceOf(EntityNotFoundException.class);
 
         verify(userRepository, never()).save(any());
-    }
-
-    @Test
-    void shouldRejectBlankUsernameOnChangePassword() {
-        assertThatThrownBy(() -> userService.changePassword(
-                        new ChangePasswordRequest(" ", "secret1234", "NewPass1word")))
-                .isInstanceOf(ValidationException.class);
-
-        verify(userRepository, never()).findByUsername(any());
     }
 }

@@ -2,14 +2,7 @@ package com.epam.gymcrm.controller;
 
 import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.dto.request.AddTrainingRequest;
-import com.epam.gymcrm.dto.request.ScheduleTrainingRequest;
 import com.epam.gymcrm.dto.response.TrainingTypeListResponse;
-import com.epam.gymcrm.entity.TraineeEntity;
-import com.epam.gymcrm.entity.TrainerEntity;
-import com.epam.gymcrm.exception.TraineeNotFoundException;
-import com.epam.gymcrm.exception.TrainerNotFoundException;
-import com.epam.gymcrm.repository.TraineeRepository;
-import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.service.TrainingService;
 import com.epam.gymcrm.service.TrainingTypeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,8 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Duration;
-
 @RestController
 @Validated
 @RequiredArgsConstructor
@@ -37,8 +28,6 @@ public class TrainingController {
 
     private final TrainingService trainingService;
     private final TrainingTypeService trainingTypeService;
-    private final TraineeRepository traineeRepository;
-    private final TrainerRepository trainerRepository;
 
     @PostMapping("/trainings")
     @ResponseStatus(HttpStatus.OK)
@@ -51,22 +40,7 @@ public class TrainingController {
             @RequestBody @Valid AddTrainingRequest request,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
             @RequestParam("password") @NotBlank String password) {
-        TraineeEntity trainee = traineeRepository.findByUsername(request.traineeUsername())
-                .orElseThrow(TraineeNotFoundException::new);
-        TrainerEntity trainer = trainerRepository.findByUsername(request.trainerUsername())
-                .orElseThrow(TrainerNotFoundException::new);
-
-        trainingService.createTraining(
-                new Credentials(reqUsername, password),
-                new ScheduleTrainingRequest(
-                        trainee.getId(),
-                        trainer.getId(),
-                        request.trainingName(),
-                        trainer.getSpecialization().getTypeName(),
-                        request.trainingDate(),
-                        Duration.ofMinutes(request.trainingDuration())
-                )
-        );
+        trainingService.createTraining(new Credentials(reqUsername, password), request);
     }
 
     @GetMapping("/training-types")

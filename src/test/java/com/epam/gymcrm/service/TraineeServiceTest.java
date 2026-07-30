@@ -18,13 +18,11 @@ import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.support.TestDataFactory;
-import com.epam.gymcrm.util.DtoValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
@@ -57,9 +55,6 @@ class TraineeServiceTest {
     @Mock
     private AuthenticationService authenticationService;
 
-    @Spy
-    private DtoValidator dtoValidator = new DtoValidator();
-
     @Mock
     private TraineeMapper traineeMapper;
 
@@ -74,18 +69,6 @@ class TraineeServiceTest {
     @BeforeEach
     void setUp() {
         auth = TestDataFactory.credentials();
-    }
-
-    @Test
-    void shouldRejectCreateWithBlankFirstName() {
-        CreateTraineeRequest request = TestDataFactory.createTraineeRequest("", "Doe");
-
-        assertThatThrownBy(() -> traineeService.createTrainee(request))
-                .isInstanceOf(ValidationException.class)
-                .hasMessageContaining("First name cannot be null or empty");
-
-        verifyNoInteractions(traineeMapper);
-        verify(traineeRepository, never()).save(any());
     }
 
     @Test

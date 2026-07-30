@@ -17,7 +17,6 @@ import com.epam.gymcrm.mapper.TraineeMapper;
 import com.epam.gymcrm.mapper.TrainerMapper;
 import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
-import com.epam.gymcrm.util.DtoValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,12 +36,9 @@ public class TraineeService {
     private final TrainerMapper trainerMapper;
     private final UserService userService;
     private final AuthenticationService authenticationService;
-    private final DtoValidator dtoValidator;
 
     @Transactional
     public RegistrationResponse createTrainee(CreateTraineeRequest request) {
-        dtoValidator.validate(request);
-
         TraineeEntity trainee = traineeMapper.toEntity(request);
         String username = trainee.getUser().getUsername();
         if (trainerRepository.findByUsername(username).isPresent()) {
@@ -62,7 +58,6 @@ public class TraineeService {
             Credentials auth, String username, UpdateTraineeProfileRequest request) {
         authenticationService.authenticateTrainee(auth);
         authenticationService.requireSameUser(auth, username);
-        dtoValidator.validate(request);
 
         TraineeEntity existing = traineeRepository.findByUsername(username)
                 .orElseThrow(TraineeNotFoundException::new);
