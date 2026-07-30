@@ -16,6 +16,9 @@ import com.epam.gymcrm.exception.TrainerNotFoundException;
 import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.service.TrainerService;
 import com.epam.gymcrm.service.TrainingService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +42,7 @@ import java.time.LocalDate;
 @RequestMapping("/trainers")
 @Validated
 @RequiredArgsConstructor
+@Tag(name = "Trainers")
 public class TrainerController {
 
     private final TrainerService trainerService;
@@ -47,6 +51,9 @@ public class TrainerController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register new trainer")
+    @ApiResponse(responseCode = "201", description = "Trainer registered successfully")
+    @ApiResponse(responseCode = "400", description = "Validation error")
     public RegistrationResponse register(@RequestBody @Valid TrainerRegistrationRequest request) {
         RegistrationResult result = trainerService.createTrainer(new CreateTrainerRequest(
                 new UserInfo(request.firstName(), request.lastName()),
@@ -57,6 +64,10 @@ public class TrainerController {
 
     @GetMapping("/{username}")
     @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Get trainer profile")
+    @ApiResponse(responseCode = "200", description = "Profile returned")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
+    @ApiResponse(responseCode = "404", description = "Trainer not found")
     public TrainerProfileResponse getProfile(
             @PathVariable("username") String username,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
@@ -66,6 +77,11 @@ public class TrainerController {
 
     @PutMapping("/{username}")
     @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Update trainer profile")
+    @ApiResponse(responseCode = "200", description = "Profile updated")
+    @ApiResponse(responseCode = "400", description = "Validation error")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
+    @ApiResponse(responseCode = "404", description = "Trainer not found")
     public TrainerProfileResponse update(
             @PathVariable("username") String username,
             @RequestBody @Valid UpdateTrainerProfileRequest request,
@@ -85,6 +101,9 @@ public class TrainerController {
 
     @GetMapping("/{username}/trainings")
     @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Get trainer trainings")
+    @ApiResponse(responseCode = "200", description = "Trainings returned")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
     public TrainingListResponse getTrainings(
             @PathVariable("username") String username,
             @RequestParam(value = "periodFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodFrom,
@@ -103,6 +122,10 @@ public class TrainerController {
 
     @PatchMapping("/{username}/activation")
     @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Activate or deactivate trainer")
+    @ApiResponse(responseCode = "200", description = "Activation updated")
+    @ApiResponse(responseCode = "400", description = "Validation error")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
     public void setActivation(
             @PathVariable("username") String username,
             @RequestBody @Valid ActivateDeactivateRequest request,

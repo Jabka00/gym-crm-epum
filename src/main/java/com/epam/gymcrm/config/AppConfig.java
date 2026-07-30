@@ -17,6 +17,7 @@ import java.security.SecureRandom;
         excludeFilters = {
                 @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = {
                         WebConfig.class,
+                        OpenApiConfig.class,
                         com.epam.gymcrm.exception.GlobalExceptionHandler.class
                 }),
                 @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = Controller.class),

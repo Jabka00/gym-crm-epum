@@ -12,6 +12,9 @@ import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.service.TrainingService;
 import com.epam.gymcrm.service.TrainingTypeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +32,7 @@ import java.time.Duration;
 @RestController
 @Validated
 @RequiredArgsConstructor
+@Tag(name = "Trainings")
 public class TrainingController {
 
     private final TrainingService trainingService;
@@ -38,6 +42,11 @@ public class TrainingController {
 
     @PostMapping("/trainings")
     @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Add training")
+    @ApiResponse(responseCode = "200", description = "Training created")
+    @ApiResponse(responseCode = "400", description = "Validation error")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
+    @ApiResponse(responseCode = "404", description = "Trainee or trainer not found")
     public void addTraining(
             @RequestBody @Valid AddTrainingRequest request,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
@@ -62,6 +71,8 @@ public class TrainingController {
 
     @GetMapping("/training-types")
     @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Get all training types")
+    @ApiResponse(responseCode = "200", description = "Training types returned")
     public TrainingTypeListResponse getAllTrainingTypes() {
         return new TrainingTypeListResponse(trainingTypeService.getAllTrainingTypes());
     }
