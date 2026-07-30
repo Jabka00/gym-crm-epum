@@ -87,8 +87,13 @@ public class TraineeService {
         log.info("Trainee profile deleted: id={}", id);
     }
 
+    @Transactional(readOnly = true)
     public TraineeProfileResponse getTraineeProfile(Credentials auth, String username) {
         authenticationService.authenticateTrainee(auth);
+
+        if (username == null || username.isBlank()) {
+            throw new ValidationException("Trainee username cannot be null or empty");
+        }
 
         TraineeEntity trainee = traineeRepository.findByUsername(username)
                 .filter(t -> t.getUser().isActive())
@@ -141,6 +146,7 @@ public class TraineeService {
         log.info("Trainee trainers list updated: id={}", trainee.getId());
     }
 
+    @Transactional(readOnly = true)
     public List<TrainerShortDto> getNotAssignedTrainers(Credentials auth, String traineeUsername) {
         authenticationService.authenticateTrainee(auth);
 

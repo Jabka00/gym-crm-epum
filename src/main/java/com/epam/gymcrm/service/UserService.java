@@ -4,6 +4,7 @@ import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.entity.UserEntity;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.exception.UserNotFoundException;
+import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.repository.UserRepository;
 import com.epam.gymcrm.util.DtoValidator;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +39,7 @@ public class UserService {
     @Transactional
     public void setActive(String username, boolean isActive) {
         if (username == null || username.isBlank()) {
-            throw new UserNotFoundException();
+            throw new ValidationException("Username cannot be null or empty");
         }
 
         UserEntity user = userRepository.findByUsername(username)

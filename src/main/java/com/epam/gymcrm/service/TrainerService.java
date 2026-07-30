@@ -11,6 +11,7 @@ import com.epam.gymcrm.entity.TrainingTypeEntity;
 import com.epam.gymcrm.exception.DualRoleException;
 import com.epam.gymcrm.exception.TrainerNotFoundException;
 import com.epam.gymcrm.exception.TrainingTypeNotFoundException;
+import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TrainerMapper;
 import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
@@ -72,8 +73,13 @@ public class TrainerService {
                 .orElseGet(() -> trainerMapper.toProfile(updated));
     }
 
+    @Transactional(readOnly = true)
     public TrainerProfileResponse getTrainerProfile(Credentials auth, String username) {
         authenticationService.authenticateTrainer(auth);
+
+        if (username == null || username.isBlank()) {
+            throw new ValidationException("Trainer username cannot be null or empty");
+        }
 
         TrainerEntity trainer = trainerRepository.findByUsername(username)
                 .filter(t -> t.getUser().isActive())
