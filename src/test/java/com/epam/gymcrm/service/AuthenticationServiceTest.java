@@ -134,4 +134,34 @@ class AuthenticationServiceTest {
 
         verify(sessionFactory, never()).getCurrentSession();
     }
+
+    @Test
+    void shouldAuthenticateInactiveTraineeWhenIgnoringActive() {
+        stubQuery(1L);
+
+        assertThatCode(() -> authenticationService.authenticateTraineeIgnoringActive(
+                new Credentials("Inactive.User", "Secret1234")))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldAuthenticateInactiveTrainerWhenIgnoringActive() {
+        stubQuery(1L);
+
+        assertThatCode(() -> authenticationService.authenticateTrainerIgnoringActive(
+                new Credentials("Inactive.Trainer", "Pass1234AB")))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldRejectWrongCredentialsWhenIgnoringActive() {
+        stubQuery(0L);
+
+        assertThatThrownBy(() -> authenticationService.authenticateTraineeIgnoringActive(
+                new Credentials("Kate.Doe", "WrongPass")))
+                .isInstanceOf(InvalidCredentialsException.class);
+        assertThatThrownBy(() -> authenticationService.authenticateTrainerIgnoringActive(
+                new Credentials("John.Smith", "WrongPass")))
+                .isInstanceOf(InvalidCredentialsException.class);
+    }
 }

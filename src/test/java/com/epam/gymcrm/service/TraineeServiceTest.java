@@ -332,6 +332,16 @@ class TraineeServiceTest {
     }
 
     @Test
+    void shouldSetActivationUsingAuthIgnoringActive() {
+        traineeService.setActivation(auth, "Alice.Walker", false);
+
+        verify(authenticationService).authenticateTraineeIgnoringActive(auth);
+        verify(authenticationService).requireSameUser(auth, "Alice.Walker");
+        verify(userService).setActive("Alice.Walker", false);
+        verify(authenticationService, never()).authenticateTrainee(any());
+    }
+
+    @Test
     void traineeMapperShouldMapCreateRequestToEntity() {
         UsernameGenerator usernameGenerator = org.mockito.Mockito.mock(UsernameGenerator.class);
         when(usernameGenerator.generateUniqueUsername("Jane", "Doe")).thenReturn("Jane.Doe");

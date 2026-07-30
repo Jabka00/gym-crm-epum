@@ -211,6 +211,16 @@ class TrainerServiceTest {
     }
 
     @Test
+    void shouldSetActivationUsingAuthIgnoringActive() {
+        trainerService.setActivation(auth, "John.Smith", false);
+
+        verify(authenticationService).authenticateTrainerIgnoringActive(auth);
+        verify(authenticationService).requireSameUser(auth, "John.Smith");
+        verify(userService).setActive("John.Smith", false);
+        verify(authenticationService, never()).authenticateTrainer(any());
+    }
+
+    @Test
     void trainerMapperShouldMapCreateRequestToEntity() {
         UsernameGenerator usernameGenerator = org.mockito.Mockito.mock(UsernameGenerator.class);
         PasswordGenerator passwordGenerator = org.mockito.Mockito.mock(PasswordGenerator.class);

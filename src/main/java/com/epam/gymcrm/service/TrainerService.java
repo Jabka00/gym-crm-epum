@@ -80,7 +80,7 @@ public class TrainerService {
     }
 
     public void setActivation(Credentials auth, String username, boolean isActive) {
-        authenticationService.authenticateTrainer(auth);
+        authenticationService.authenticateTrainerIgnoringActive(auth);
         authenticationService.requireSameUser(auth, username);
         userService.setActive(username, isActive);
     }

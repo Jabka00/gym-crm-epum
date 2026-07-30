@@ -95,7 +95,7 @@ public class TraineeService {
     }
 
     public void setActivation(Credentials auth, String username, boolean isActive) {
-        authenticationService.authenticateTrainee(auth);
+        authenticationService.authenticateTraineeIgnoringActive(auth);
         authenticationService.requireSameUser(auth, username);
         userService.setActive(username, isActive);
     }

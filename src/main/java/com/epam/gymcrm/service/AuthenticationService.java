@@ -35,6 +35,18 @@ public class AuthenticationService {
         log.debug("Trainer credentials check: match");
     }
 
+    @Transactional(readOnly = true)
+    public void authenticateTraineeIgnoringActive(Credentials credentials) {
+        authenticateInternal(credentials, AuthenticationTarget.TRAINEE_ANY_STATUS);
+        log.debug("Trainee credentials check (ignoring active): match");
+    }
+
+    @Transactional(readOnly = true)
+    public void authenticateTrainerIgnoringActive(Credentials credentials) {
+        authenticateInternal(credentials, AuthenticationTarget.TRAINER_ANY_STATUS);
+        log.debug("Trainer credentials check (ignoring active): match");
+    }
+
     public void requireSameUser(Credentials auth, String username) {
         if (!auth.username().equals(username)) {
             throw new AccessDeniedException();
@@ -64,13 +76,18 @@ public class AuthenticationService {
         return sessionFactory.getCurrentSession();
     }
 
+
     private enum AuthenticationTarget {
         USER("SELECT COUNT(u) FROM UserEntity u "
                 + "WHERE u.username = :username AND u.password = :password AND u.active = true"),
         TRAINEE("SELECT COUNT(e) FROM TraineeEntity e "
                 + "WHERE e.user.username = :username AND e.user.password = :password AND e.user.active = true"),
         TRAINER("SELECT COUNT(e) FROM TrainerEntity e "
-                + "WHERE e.user.username = :username AND e.user.password = :password AND e.user.active = true");
+                + "WHERE e.user.username = :username AND e.user.password = :password AND e.user.active = true"),
+        TRAINEE_ANY_STATUS("SELECT COUNT(e) FROM TraineeEntity e "
+                + "WHERE e.user.username = :username AND e.user.password = :password"),
+        TRAINER_ANY_STATUS("SELECT COUNT(e) FROM TrainerEntity e "
+                + "WHERE e.user.username = :username AND e.user.password = :password");
 
         private final String hql;
 
