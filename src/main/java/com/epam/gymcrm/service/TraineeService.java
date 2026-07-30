@@ -10,6 +10,7 @@ import com.epam.gymcrm.dto.response.TraineeProfileResponse;
 import com.epam.gymcrm.dto.response.TrainerShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
+import com.epam.gymcrm.exception.DualRoleException;
 import com.epam.gymcrm.exception.InvalidOperationException;
 import com.epam.gymcrm.exception.TraineeNotFoundException;
 import com.epam.gymcrm.exception.TrainerNotFoundException;
@@ -45,6 +46,11 @@ public class TraineeService {
         dtoValidator.validate(request);
 
         TraineeEntity trainee = traineeMapper.toEntity(request);
+        String username = trainee.getUser().getUsername();
+        if (trainerRepository.findByUsername(username).isPresent()) {
+            throw new DualRoleException(username, "trainer");
+        }
+
         TraineeEntity created = traineeRepository.save(trainee);
         log.info("Trainee profile created: id={}", created.getId());
         return new RegistrationResult(

@@ -9,9 +9,11 @@ import com.epam.gymcrm.dto.request.UpdateTrainerRequest;
 import com.epam.gymcrm.dto.response.TrainerProfileResponse;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
+import com.epam.gymcrm.exception.DualRoleException;
 import com.epam.gymcrm.exception.TrainerNotFoundException;
 import com.epam.gymcrm.exception.TrainingTypeNotFoundException;
 import com.epam.gymcrm.mapper.TrainerMapper;
+import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.repository.TrainingTypeRepository;
 import com.epam.gymcrm.util.DtoValidator;
@@ -27,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TrainerService {
 
     private final TrainerRepository trainerRepository;
+    private final TraineeRepository traineeRepository;
     private final TrainingTypeRepository trainingTypeRepository;
     private final TrainerMapper trainerMapper;
     private final UserService userService;
@@ -40,6 +43,11 @@ public class TrainerService {
                 .orElseThrow(() -> new TrainingTypeNotFoundException(request.specialization()));
 
         TrainerEntity trainer = trainerMapper.toEntity(request, specialization);
+        String username = trainer.getUser().getUsername();
+        if (traineeRepository.findByUsername(username).isPresent()) {
+            throw new DualRoleException(username, "trainee");
+        }
+
         TrainerEntity created = trainerRepository.save(trainer);
         log.info("Trainer profile created: id={}", created.getId());
         return new RegistrationResult(

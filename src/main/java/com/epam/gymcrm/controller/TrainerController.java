@@ -54,6 +54,7 @@ public class TrainerController {
     @Operation(summary = "Register new trainer")
     @ApiResponse(responseCode = "201", description = "Trainer registered successfully")
     @ApiResponse(responseCode = "400", description = "Validation error")
+    @ApiResponse(responseCode = "409", description = "User already registered as trainee")
     public RegistrationResponse register(@RequestBody @Valid TrainerRegistrationRequest request) {
         RegistrationResult result = trainerService.createTrainer(new CreateTrainerRequest(
                 new UserInfo(request.firstName(), request.lastName()),

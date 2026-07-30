@@ -73,7 +73,12 @@ public class TrainingController {
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get all training types")
     @ApiResponse(responseCode = "200", description = "Training types returned")
-    public TrainingTypeListResponse getAllTrainingTypes() {
-        return new TrainingTypeListResponse(trainingTypeService.getAllTrainingTypes());
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
+    public TrainingTypeListResponse getAllTrainingTypes(
+            @RequestParam("reqUsername") @NotBlank String reqUsername,
+            @RequestParam("password") @NotBlank String password) {
+        return new TrainingTypeListResponse(
+                trainingTypeService.getAllTrainingTypes(new Credentials(reqUsername, password))
+        );
     }
 }

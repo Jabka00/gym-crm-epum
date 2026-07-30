@@ -1,5 +1,6 @@
 package com.epam.gymcrm.service;
 
+import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.dto.response.TrainingTypeResponse;
 import com.epam.gymcrm.repository.TrainingTypeRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,8 +15,10 @@ import java.util.List;
 public class TrainingTypeService {
 
     private final TrainingTypeRepository trainingTypeRepository;
+    private final AuthenticationService authenticationService;
 
-    public List<TrainingTypeResponse> getAllTrainingTypes() {
+    public List<TrainingTypeResponse> getAllTrainingTypes(Credentials auth) {
+        authenticationService.authenticate(auth);
         return trainingTypeRepository.findAll().stream()
                 .map(type -> new TrainingTypeResponse(type.getId(), type.getTypeName().name()))
                 .toList();
