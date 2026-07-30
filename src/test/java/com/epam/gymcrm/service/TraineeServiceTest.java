@@ -19,7 +19,6 @@ import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
-import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.support.TestDataFactory;
 import com.epam.gymcrm.util.DtoValidator;
 import org.junit.jupiter.api.BeforeEach;
@@ -227,18 +226,6 @@ class TraineeServiceTest {
     }
 
     @Test
-    void shouldRejectUnauthenticatedToggleActivation() {
-        when(authenticationService.matchesTraineeCredentials(auth.username(), auth.password())).thenReturn(false);
-        ToggleActivationRequest request = new ToggleActivationRequest("Alice.Walker");
-
-        assertThatThrownBy(() -> traineeService.toggleActivation(auth, request))
-                .isInstanceOf(AuthenticationException.class);
-
-        verify(authenticationService, times(1)).matchesTraineeCredentials(auth.username(), auth.password());
-        verify(userService, never()).toggleActivation(request);
-    }
-
-    @Test
     void shouldDeleteTraineeByUsername() {
         TraineeEntity trainee = TestDataFactory.traineeWithId(1L, "Alice.Walker");
         when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(trainee));
@@ -299,16 +286,6 @@ class TraineeServiceTest {
 
         verify(authenticationService, times(1)).matchesTraineeCredentials(auth.username(), auth.password());
         verify(traineeRepository, never()).findByUsername("Alice.Walker");
-    }
-
-    @Test
-    void shouldToggleActivation() {
-        ToggleActivationRequest request = new ToggleActivationRequest("Alice.Walker");
-
-        traineeService.toggleActivation(auth, request);
-
-        verify(authenticationService, times(1)).matchesTraineeCredentials(auth.username(), auth.password());
-        verify(userService, times(1)).toggleActivation(request);
     }
 
     @Test

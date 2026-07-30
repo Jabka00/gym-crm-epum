@@ -29,7 +29,6 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class TrainingService {
 
     private final TrainingRepository trainingRepository;
@@ -40,6 +39,7 @@ public class TrainingService {
     private final AuthenticationService authenticationService;
     private final DtoValidator dtoValidator;
 
+    @Transactional
     public void createTraining(Credentials auth, ScheduleTrainingRequest request) {
         authenticationService.authenticateTrainee(auth);
         dtoValidator.validate(request);

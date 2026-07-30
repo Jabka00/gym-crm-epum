@@ -4,7 +4,6 @@ import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.dto.RegistrationResult;
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.dto.request.CreateTraineeRequest;
-import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.dto.request.UpdateTraineeRequest;
 import com.epam.gymcrm.dto.response.TraineeProfileResponse;
 import com.epam.gymcrm.dto.response.TrainerShortDto;
@@ -31,7 +30,6 @@ import java.util.Set;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class TraineeService {
 
     private final TraineeRepository traineeRepository;
@@ -42,6 +40,7 @@ public class TraineeService {
     private final AuthenticationService authenticationService;
     private final DtoValidator dtoValidator;
 
+    @Transactional
     public RegistrationResult createTrainee(CreateTraineeRequest request) {
         dtoValidator.validate(request);
 
@@ -59,6 +58,7 @@ public class TraineeService {
         );
     }
 
+    @Transactional
     public TraineeProfileResponse updateTrainee(Credentials auth, UpdateTraineeRequest request) {
         authenticationService.authenticateTrainee(auth);
         dtoValidator.validate(request);
@@ -72,6 +72,7 @@ public class TraineeService {
         return traineeMapper.toProfile(updated);
     }
 
+    @Transactional
     public void deleteTraineeByUsername(Credentials auth, String username) {
         authenticationService.authenticateTrainee(auth);
 
@@ -86,7 +87,6 @@ public class TraineeService {
         log.info("Trainee profile deleted: id={}", id);
     }
 
-    @Transactional(readOnly = true)
     public TraineeProfileResponse getTraineeProfile(Credentials auth, String username) {
         authenticationService.authenticateTrainee(auth);
 
@@ -109,11 +109,7 @@ public class TraineeService {
         userService.setActive(username, isActive);
     }
 
-    public void toggleActivation(Credentials auth, ToggleActivationRequest request) {
-        authenticationService.authenticateTrainee(auth);
-        userService.toggleActivation(request);
-    }
-
+    @Transactional
     public void updateTrainersList(Credentials auth, String traineeUsername, Set<String> trainerUsernames) {
         authenticationService.authenticateTrainee(auth);
 
@@ -145,7 +141,6 @@ public class TraineeService {
         log.info("Trainee trainers list updated: id={}", trainee.getId());
     }
 
-    @Transactional(readOnly = true)
     public List<TrainerShortDto> getNotAssignedTrainers(Credentials auth, String traineeUsername) {
         authenticationService.authenticateTrainee(auth);
 

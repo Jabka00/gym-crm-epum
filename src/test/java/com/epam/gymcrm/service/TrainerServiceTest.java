@@ -19,7 +19,6 @@ import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.repository.TrainingTypeRepository;
 import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
-import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.support.TestDataFactory;
 import com.epam.gymcrm.util.DtoValidator;
 import org.junit.jupiter.api.BeforeEach;
@@ -193,18 +192,6 @@ class TrainerServiceTest {
     }
 
     @Test
-    void shouldRejectUnauthenticatedToggleActivation() {
-        when(authenticationService.matchesTrainerCredentials(auth.username(), auth.password())).thenReturn(false);
-        ToggleActivationRequest request = new ToggleActivationRequest("John.Smith");
-
-        assertThatThrownBy(() -> trainerService.toggleActivation(auth, request))
-                .isInstanceOf(AuthenticationException.class);
-
-        verify(authenticationService, times(1)).matchesTrainerCredentials(auth.username(), auth.password());
-        verify(userService, never()).toggleActivation(request);
-    }
-
-    @Test
     void shouldChangePassword() {
         ChangePasswordRequest request = new ChangePasswordRequest("John.Smith", "oldPass1", "NewPass1!");
 
@@ -237,16 +224,6 @@ class TrainerServiceTest {
 
         verify(authenticationService, times(1)).matchesTrainerCredentials(auth.username(), auth.password());
         verify(userService, times(1)).changePassword(request);
-    }
-
-    @Test
-    void shouldToggleActivation() {
-        ToggleActivationRequest request = new ToggleActivationRequest("John.Smith");
-
-        trainerService.toggleActivation(auth, request);
-
-        verify(authenticationService, times(1)).matchesTrainerCredentials(auth.username(), auth.password());
-        verify(userService, times(1)).toggleActivation(request);
     }
 
     @Test

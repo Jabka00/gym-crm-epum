@@ -12,27 +12,29 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AuthenticationService {
 
     private final SessionFactory sessionFactory;
 
+    @Transactional(readOnly = true)
     public void authenticate(Credentials credentials) {
-        authenticate(credentials, AuthenticationTarget.USER);
+        authenticateInternal(credentials, AuthenticationTarget.USER);
         log.debug("User credentials check: match");
     }
 
+    @Transactional(readOnly = true)
     public void authenticateTrainee(Credentials credentials) {
-        authenticate(credentials, AuthenticationTarget.TRAINEE);
+        authenticateInternal(credentials, AuthenticationTarget.TRAINEE);
         log.debug("Trainee credentials check: match");
     }
 
+    @Transactional(readOnly = true)
     public void authenticateTrainer(Credentials credentials) {
-        authenticate(credentials, AuthenticationTarget.TRAINER);
+        authenticateInternal(credentials, AuthenticationTarget.TRAINER);
         log.debug("Trainer credentials check: match");
     }
 
-    private void authenticate(Credentials credentials, AuthenticationTarget target) {
+    private void authenticateInternal(Credentials credentials, AuthenticationTarget target) {
         if (credentials == null
                 || credentials.username() == null || credentials.username().isBlank()
                 || credentials.password() == null || credentials.password().isBlank()) {

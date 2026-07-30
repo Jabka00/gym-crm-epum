@@ -1,7 +1,6 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
-import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.entity.UserEntity;
 import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
@@ -92,35 +91,6 @@ class UserServiceTest {
     void shouldRejectBlankUsernameOnChangePassword() {
         assertThatThrownBy(() -> userService.changePassword(
                         new ChangePasswordRequest(" ", "secret1234", "NewPass1word")))
-                .isInstanceOf(ValidationException.class);
-
-        verify(userRepository, never()).findByUsername(any());
-    }
-
-    @Test
-    void shouldToggleActivation() {
-        UserEntity user = TestDataFactory.traineeWithId(1L, "Alice.Walker").getUser();
-        user.setActive(true);
-        when(userRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(user));
-        when(userRepository.save(user)).thenReturn(user);
-
-        userService.toggleActivation(new ToggleActivationRequest("Alice.Walker"));
-
-        assertThat(user.isActive()).isFalse();
-        verify(userRepository, times(1)).save(user);
-    }
-
-    @Test
-    void shouldThrowWhenTogglingActivationForMissingUser() {
-        when(userRepository.findByUsername("Missing.User")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> userService.toggleActivation(new ToggleActivationRequest("Missing.User")))
-                .isInstanceOf(EntityNotFoundException.class);
-    }
-
-    @Test
-    void shouldRejectBlankUsernameOnToggleActivation() {
-        assertThatThrownBy(() -> userService.toggleActivation(new ToggleActivationRequest(" ")))
                 .isInstanceOf(ValidationException.class);
 
         verify(userRepository, never()).findByUsername(any());

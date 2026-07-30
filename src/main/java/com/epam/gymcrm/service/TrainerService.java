@@ -4,7 +4,6 @@ import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.dto.RegistrationResult;
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.dto.request.CreateTrainerRequest;
-import com.epam.gymcrm.dto.request.ToggleActivationRequest;
 import com.epam.gymcrm.dto.request.UpdateTrainerRequest;
 import com.epam.gymcrm.dto.response.TrainerProfileResponse;
 import com.epam.gymcrm.entity.TrainerEntity;
@@ -25,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class TrainerService {
 
     private final TrainerRepository trainerRepository;
@@ -36,6 +34,7 @@ public class TrainerService {
     private final AuthenticationService authenticationService;
     private final DtoValidator dtoValidator;
 
+    @Transactional
     public RegistrationResult createTrainer(CreateTrainerRequest request) {
         dtoValidator.validate(request);
 
@@ -56,6 +55,7 @@ public class TrainerService {
         );
     }
 
+    @Transactional
     public TrainerProfileResponse updateTrainer(Credentials auth, UpdateTrainerRequest request) {
         authenticationService.authenticateTrainer(auth);
         dtoValidator.validate(request);
@@ -72,7 +72,6 @@ public class TrainerService {
                 .orElseGet(() -> trainerMapper.toProfile(updated));
     }
 
-    @Transactional(readOnly = true)
     public TrainerProfileResponse getTrainerProfile(Credentials auth, String username) {
         authenticationService.authenticateTrainer(auth);
 
@@ -93,10 +92,5 @@ public class TrainerService {
     public void setActivation(Credentials auth, String username, boolean isActive) {
         authenticationService.authenticateTrainer(auth);
         userService.setActive(username, isActive);
-    }
-
-    public void toggleActivation(Credentials auth, ToggleActivationRequest request) {
-        authenticationService.authenticateTrainer(auth);
-        userService.toggleActivation(request);
     }
 }
