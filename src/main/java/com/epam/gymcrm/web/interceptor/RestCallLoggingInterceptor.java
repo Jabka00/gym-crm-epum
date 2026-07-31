@@ -21,10 +21,7 @@ public class RestCallLoggingInterceptor implements HandlerInterceptor {
         MDC.put(MDC_KEY, transactionId);
         response.setHeader(HEADER, transactionId);
 
-        log.info("REST call started: {} {} params={}",
-                request.getMethod(),
-                endpoint(request),
-                request.getParameterMap().keySet());
+        log.info("REST call started: {} {}", request.getMethod(), endpoint(request));
         return true;
     }
 
