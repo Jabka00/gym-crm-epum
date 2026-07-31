@@ -31,4 +31,27 @@ class RestCallLoggingInterceptorTest {
         interceptor.afterCompletion(request, response, new Object(), null);
         assertThat(MDC.get(RestCallLoggingInterceptor.MDC_KEY)).isNull();
     }
+
+    @Test
+    void shouldClearMdcWhenRequestFails() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/trainings");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        response.setStatus(500);
+
+        interceptor.preHandle(request, response, new Object());
+        interceptor.afterCompletion(request, response, new Object(), new RuntimeException("boom"));
+
+        assertThat(MDC.get(RestCallLoggingInterceptor.MDC_KEY)).isNull();
+    }
+
+    @Test
+    void shouldUseUnresolvedEndpointWhenPatternMissing() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/unknown");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        assertThat(interceptor.preHandle(request, response, new Object())).isTrue();
+        interceptor.afterCompletion(request, response, new Object(), null);
+
+        assertThat(MDC.get(RestCallLoggingInterceptor.MDC_KEY)).isNull();
+    }
 }
