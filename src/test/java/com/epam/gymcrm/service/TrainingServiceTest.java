@@ -82,7 +82,7 @@ class TrainingServiceTest {
 
         trainingService.createTraining(auth, request);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(authenticationService, times(1)).requireSameUser(auth, "Alice.Walker");
         verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
         verify(trainerRepository, times(1)).findByUsername("John.Smith");
@@ -99,7 +99,7 @@ class TrainingServiceTest {
         assertThatThrownBy(() -> trainingService.createTraining(auth, request))
                 .isInstanceOf(AccessDeniedException.class);
 
-        verify(authenticationService).authenticateTrainee(auth);
+        verify(authenticationService).authenticateTrainee(auth, true);
         verify(authenticationService).requireSameUser(auth, "Bob.Jones");
         verify(traineeRepository, never()).findByUsername(any());
         verify(trainingRepository, never()).save(any());
@@ -108,7 +108,7 @@ class TrainingServiceTest {
     @Test
     void shouldRejectUnauthenticatedCreateTraining() {
         AddTrainingRequest request = TestDataFactory.addTrainingRequest();
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth, true);
 
         assertThatThrownBy(() -> trainingService.createTraining(auth, request))
                 .isInstanceOf(AuthenticationException.class);
@@ -170,7 +170,7 @@ class TrainingServiceTest {
                 TrainingType.YOGA);
 
         assertThat(actual).containsExactly(trainingShort);
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(trainingRepository, times(1)).findByTraineeUsernameAndCriteria(
                 "Alice.Walker",
                 LocalDate.of(2024, 3, 1),
@@ -201,7 +201,7 @@ class TrainingServiceTest {
                 null);
 
         assertThat(actual).containsExactly(trainingShort);
-        verify(authenticationService, times(1)).authenticateTrainer(trainerAuth);
+        verify(authenticationService, times(1)).authenticateTrainer(trainerAuth, true);
         verify(trainingRepository, times(1)).findByTrainerUsernameAndCriteria(
                 "John.Smith",
                 LocalDate.of(2024, 1, 1),
@@ -211,13 +211,13 @@ class TrainingServiceTest {
 
     @Test
     void shouldRejectUnauthenticatedTraineeTrainingsLookup() {
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth, true);
 
         assertThatThrownBy(() -> trainingService.getTraineeTrainings(
                 auth, "Alice.Walker", null, null, null, null))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(trainingRepository, never()).findByTraineeUsernameAndCriteria(
                 "Alice.Walker", null, null, null, null);
     }
@@ -225,13 +225,13 @@ class TrainingServiceTest {
     @Test
     void shouldRejectUnauthenticatedTrainerTrainingsLookup() {
         Credentials trainerAuth = TestDataFactory.credentials("John.Smith", "secret1234");
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainer(trainerAuth);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainer(trainerAuth, true);
 
         assertThatThrownBy(() -> trainingService.getTrainerTrainings(
                 trainerAuth, "John.Smith", null, null, null))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainer(trainerAuth);
+        verify(authenticationService, times(1)).authenticateTrainer(trainerAuth, true);
         verify(trainingRepository, never()).findByTrainerUsernameAndCriteria(
                 "John.Smith", null, null, null);
     }

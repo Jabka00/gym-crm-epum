@@ -3,11 +3,16 @@ package com.epam.gymcrm.exception;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.context.request.ServletWebRequest;
 
 import java.lang.reflect.Method;
 import java.util.List;
@@ -19,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+    private final ServletWebRequest webRequest = new ServletWebRequest(new MockHttpServletRequest());
 
     @Test
     void shouldMapValidationErrorsToProblemDetail() throws Exception {
@@ -30,8 +36,11 @@ class GlobalExceptionHandlerTest {
         MethodArgumentNotValidException exception =
                 new MethodArgumentNotValidException(parameter, bindingResult);
 
-        ProblemDetail problem = handler.handleMethodArgumentNotValid(exception);
+        ResponseEntity<Object> response = handler.handleMethodArgumentNotValid(
+                exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, webRequest);
 
+        ProblemDetail problem = (ProblemDetail) response.getBody();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(problem.getTitle()).isEqualTo("Validation Failed");
         assertThat(problem.getDetail()).isEqualTo("One or more request fields failed validation");
@@ -42,6 +51,20 @@ class GlobalExceptionHandlerTest {
                 "field", "username",
                 "message", "Username cannot be null or empty"
         ));
+    }
+
+    @Test
+    void shouldMapMalformedJsonToProblemDetail() {
+        HttpMessageNotReadableException exception =
+                new HttpMessageNotReadableException("JSON parse error", (Throwable) null);
+
+        ResponseEntity<Object> response = handler.handleHttpMessageNotReadable(
+                exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, webRequest);
+
+        ProblemDetail problem = (ProblemDetail) response.getBody();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(problem.getTitle()).isEqualTo("Bad Request");
+        assertThat(problem.getDetail()).isEqualTo("Malformed JSON request");
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.epam.gymcrm.dto.response.RegistrationResponse;
 import com.epam.gymcrm.dto.response.TraineeProfileResponse;
 import com.epam.gymcrm.dto.response.TrainerShortDto;
 import com.epam.gymcrm.dto.response.TrainingShortDto;
+import com.epam.gymcrm.mapper.TraineeMapper;
 import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.service.TraineeService;
 import com.epam.gymcrm.service.TrainingService;
@@ -46,6 +47,7 @@ public class TraineeController {
 
     private final TraineeService traineeService;
     private final TrainingService trainingService;
+    private final TraineeMapper traineeMapper;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -125,9 +127,13 @@ public class TraineeController {
             @RequestBody @Valid TrainerListUpdateRequest request,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
             @RequestParam("password") @NotBlank String password) {
-        Credentials auth = credentials(reqUsername, password);
-        traineeService.updateTrainersList(auth, username, new HashSet<>(request.trainers()));
-        return traineeService.getTraineeProfile(auth, username).trainers();
+        return traineeMapper.toProfile(
+                traineeService.updateTrainersList(
+                        credentials(reqUsername, password),
+                        username,
+                        new HashSet<>(request.trainers())
+                )
+        ).trainers();
     }
 
     @GetMapping("/{username}/trainings")

@@ -8,9 +8,11 @@ import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
 import com.epam.gymcrm.dto.response.RegistrationResponse;
 import com.epam.gymcrm.dto.response.TraineeProfileResponse;
 import com.epam.gymcrm.dto.response.TrainingShortDto;
+import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.exception.AccessDeniedException;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.exception.TraineeNotFoundException;
+import com.epam.gymcrm.mapper.TraineeMapper;
 import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.service.TraineeService;
 import com.epam.gymcrm.service.TrainingService;
@@ -53,12 +55,16 @@ class TraineeControllerTest {
     @Mock
     private TrainingService trainingService;
 
+    @Mock
+    private TraineeMapper traineeMapper;
+
     private MockMvc mockMvc;
     private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcTestSupport.standalone(new TraineeController(traineeService, trainingService));
+        mockMvc = MockMvcTestSupport.standalone(
+                new TraineeController(traineeService, trainingService, traineeMapper));
         objectMapper = MockMvcTestSupport.objectMapper();
     }
 
@@ -135,14 +141,15 @@ class TraineeControllerTest {
     @Test
     void updateTrainers_returns200() throws Exception {
         TrainerListUpdateRequest request = new TrainerListUpdateRequest(List.of("John.Smith"));
+        TraineeEntity updated = TestDataFactory.traineeWithId(1L, "Alice.Walker");
         TraineeProfileResponse profile = new TraineeProfileResponse(
                 "Alice.Walker", "Alice", "Walker",
                 LocalDate.of(1995, 4, 12), "Kyiv", true,
                 List.of(TestDataFactory.trainerShortDto("John.Smith")));
-        doNothing().when(traineeService)
-                .updateTrainersList(any(Credentials.class), eq("Alice.Walker"), eq(Set.of("John.Smith")));
-        when(traineeService.getTraineeProfile(any(Credentials.class), eq("Alice.Walker")))
-                .thenReturn(profile);
+        when(traineeService.updateTrainersList(
+                any(Credentials.class), eq("Alice.Walker"), eq(Set.of("John.Smith"))))
+                .thenReturn(updated);
+        when(traineeMapper.toProfile(updated)).thenReturn(profile);
 
         mockMvc.perform(put("/trainees/Alice.Walker/trainers")
                         .param("reqUsername", "Alice.Walker")

@@ -53,7 +53,7 @@ public class TrainerService {
     @Transactional
     public TrainerProfileResponse updateTrainer(
             Credentials auth, String username, UpdateTrainerProfileRequest request) {
-        authenticationService.authenticateTrainer(auth);
+        authenticationService.authenticateTrainer(auth, true);
         authenticationService.requireSameUser(auth, username);
 
         TrainerEntity existing = trainerRepository.findByUsername(username)
@@ -67,7 +67,7 @@ public class TrainerService {
 
     @Transactional(readOnly = true)
     public TrainerProfileResponse getTrainerProfile(Credentials auth, String username) {
-        authenticationService.authenticateTrainer(auth);
+        authenticationService.authenticateTrainer(auth, true);
         authenticationService.requireSameUser(auth, username);
 
         TrainerEntity trainer = trainerRepository.findByUsername(username)
@@ -81,7 +81,7 @@ public class TrainerService {
 
     @Transactional
     public void setActivation(Credentials auth, String username, boolean isActive) {
-        authenticationService.authenticateTrainerIgnoringActive(auth);
+        authenticationService.authenticateTrainer(auth, false);
         authenticationService.requireSameUser(auth, username);
         userService.setActive(username, isActive);
     }

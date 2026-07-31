@@ -56,7 +56,7 @@ public class TraineeService {
     @Transactional
     public TraineeProfileResponse updateTrainee(
             Credentials auth, String username, UpdateTraineeProfileRequest request) {
-        authenticationService.authenticateTrainee(auth);
+        authenticationService.authenticateTrainee(auth, true);
         authenticationService.requireSameUser(auth, username);
 
         TraineeEntity existing = traineeRepository.findByUsername(username)
@@ -70,7 +70,7 @@ public class TraineeService {
 
     @Transactional
     public void deleteTraineeByUsername(Credentials auth, String username) {
-        authenticationService.authenticateTrainee(auth);
+        authenticationService.authenticateTrainee(auth, true);
         authenticationService.requireSameUser(auth, username);
 
         TraineeEntity trainee = traineeRepository.findByUsername(username)
@@ -82,7 +82,7 @@ public class TraineeService {
 
     @Transactional(readOnly = true)
     public TraineeProfileResponse getTraineeProfile(Credentials auth, String username) {
-        authenticationService.authenticateTrainee(auth);
+        authenticationService.authenticateTrainee(auth, true);
         authenticationService.requireSameUser(auth, username);
 
         TraineeEntity trainee = traineeRepository.findByUsername(username)
@@ -96,14 +96,14 @@ public class TraineeService {
 
     @Transactional
     public void setActivation(Credentials auth, String username, boolean isActive) {
-        authenticationService.authenticateTraineeIgnoringActive(auth);
+        authenticationService.authenticateTrainee(auth, false);
         authenticationService.requireSameUser(auth, username);
         userService.setActive(username, isActive);
     }
 
     @Transactional
-    public void updateTrainersList(Credentials auth, String traineeUsername, Set<String> trainerUsernames) {
-        authenticationService.authenticateTrainee(auth);
+    public TraineeEntity updateTrainersList(Credentials auth, String traineeUsername, Set<String> trainerUsernames) {
+        authenticationService.authenticateTrainee(auth, true);
         authenticationService.requireSameUser(auth, traineeUsername);
 
         if (trainerUsernames == null) {
@@ -127,13 +127,14 @@ public class TraineeService {
             trainee.getTrainers().add(trainer);
         }
 
-        traineeRepository.save(trainee);
-        log.info("Trainee trainers list updated: id={}", trainee.getId());
+        TraineeEntity updated = traineeRepository.save(trainee);
+        log.info("Trainee trainers list updated: id={}", updated.getId());
+        return updated;
     }
 
     @Transactional(readOnly = true)
     public List<TrainerShortDto> getNotAssignedTrainers(Credentials auth, String traineeUsername) {
-        authenticationService.authenticateTrainee(auth);
+        authenticationService.authenticateTrainee(auth, true);
         authenticationService.requireSameUser(auth, traineeUsername);
 
         return trainerRepository.findNotAssignedToTrainee(traineeUsername).stream()

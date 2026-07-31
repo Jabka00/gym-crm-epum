@@ -49,7 +49,7 @@ class AuthenticationServiceTest {
     void shouldAuthenticateActiveTrainee() {
         stubQuery(1L);
 
-        assertThatCode(() -> authenticationService.authenticateTrainee(TRAINEE_AUTH))
+        assertThatCode(() -> authenticationService.authenticateTrainee(TRAINEE_AUTH, true))
                 .doesNotThrowAnyException();
     }
 
@@ -58,7 +58,7 @@ class AuthenticationServiceTest {
         stubQuery(0L);
 
         assertThatThrownBy(() -> authenticationService.authenticateTrainee(
-                new Credentials("Inactive.User", "Secret1234")))
+                new Credentials("Inactive.User", "Secret1234"), true))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
 
@@ -66,7 +66,7 @@ class AuthenticationServiceTest {
     void shouldRejectTrainerCredentialsForTraineeAuth() {
         stubQuery(0L);
 
-        assertThatThrownBy(() -> authenticationService.authenticateTrainee(TRAINER_AUTH))
+        assertThatThrownBy(() -> authenticationService.authenticateTrainee(TRAINER_AUTH, true))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
 
@@ -74,7 +74,7 @@ class AuthenticationServiceTest {
     void shouldAuthenticateActiveTrainer() {
         stubQuery(1L);
 
-        assertThatCode(() -> authenticationService.authenticateTrainer(TRAINER_AUTH))
+        assertThatCode(() -> authenticationService.authenticateTrainer(TRAINER_AUTH, true))
                 .doesNotThrowAnyException();
     }
 
@@ -83,7 +83,7 @@ class AuthenticationServiceTest {
         stubQuery(0L);
 
         assertThatThrownBy(() -> authenticationService.authenticateTrainer(
-                new Credentials("Inactive.Trainer", "Pass1234AB")))
+                new Credentials("Inactive.Trainer", "Pass1234AB"), true))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
 
@@ -91,7 +91,7 @@ class AuthenticationServiceTest {
     void shouldRejectTraineeCredentialsForTrainerAuth() {
         stubQuery(0L);
 
-        assertThatThrownBy(() -> authenticationService.authenticateTrainer(TRAINEE_AUTH))
+        assertThatThrownBy(() -> authenticationService.authenticateTrainer(TRAINEE_AUTH, true))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
 
@@ -106,10 +106,10 @@ class AuthenticationServiceTest {
     @Test
     void shouldRejectBlankUsernameWithoutQuery() {
         assertThatThrownBy(() -> authenticationService.authenticateTrainee(
-                new Credentials("", "Secret1234")))
+                new Credentials("", "Secret1234"), true))
                 .isInstanceOf(InvalidCredentialsException.class);
         assertThatThrownBy(() -> authenticationService.authenticateTrainer(
-                new Credentials(" ", "Pass1234AB")))
+                new Credentials(" ", "Pass1234AB"), true))
                 .isInstanceOf(InvalidCredentialsException.class);
 
         verify(sessionFactory, never()).getCurrentSession();
@@ -118,10 +118,10 @@ class AuthenticationServiceTest {
     @Test
     void shouldRejectBlankPasswordWithoutQuery() {
         assertThatThrownBy(() -> authenticationService.authenticateTrainee(
-                new Credentials("Kate.Doe", "")))
+                new Credentials("Kate.Doe", ""), true))
                 .isInstanceOf(InvalidCredentialsException.class);
         assertThatThrownBy(() -> authenticationService.authenticateTrainer(
-                new Credentials("John.Smith", null)))
+                new Credentials("John.Smith", null), true))
                 .isInstanceOf(InvalidCredentialsException.class);
 
         verify(sessionFactory, never()).getCurrentSession();
@@ -136,32 +136,32 @@ class AuthenticationServiceTest {
     }
 
     @Test
-    void shouldAuthenticateInactiveTraineeWhenIgnoringActive() {
+    void shouldAuthenticateInactiveTraineeWhenActiveNotRequired() {
         stubQuery(1L);
 
-        assertThatCode(() -> authenticationService.authenticateTraineeIgnoringActive(
-                new Credentials("Inactive.User", "Secret1234")))
+        assertThatCode(() -> authenticationService.authenticateTrainee(
+                new Credentials("Inactive.User", "Secret1234"), false))
                 .doesNotThrowAnyException();
     }
 
     @Test
-    void shouldAuthenticateInactiveTrainerWhenIgnoringActive() {
+    void shouldAuthenticateInactiveTrainerWhenActiveNotRequired() {
         stubQuery(1L);
 
-        assertThatCode(() -> authenticationService.authenticateTrainerIgnoringActive(
-                new Credentials("Inactive.Trainer", "Pass1234AB")))
+        assertThatCode(() -> authenticationService.authenticateTrainer(
+                new Credentials("Inactive.Trainer", "Pass1234AB"), false))
                 .doesNotThrowAnyException();
     }
 
     @Test
-    void shouldRejectWrongCredentialsWhenIgnoringActive() {
+    void shouldRejectWrongCredentialsWhenActiveNotRequired() {
         stubQuery(0L);
 
-        assertThatThrownBy(() -> authenticationService.authenticateTraineeIgnoringActive(
-                new Credentials("Kate.Doe", "WrongPass")))
+        assertThatThrownBy(() -> authenticationService.authenticateTrainee(
+                new Credentials("Kate.Doe", "WrongPass"), false))
                 .isInstanceOf(InvalidCredentialsException.class);
-        assertThatThrownBy(() -> authenticationService.authenticateTrainerIgnoringActive(
-                new Credentials("John.Smith", "WrongPass")))
+        assertThatThrownBy(() -> authenticationService.authenticateTrainer(
+                new Credentials("John.Smith", "WrongPass"), false))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
 }

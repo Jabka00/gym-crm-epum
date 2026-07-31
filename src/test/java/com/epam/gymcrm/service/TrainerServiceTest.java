@@ -28,6 +28,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -103,7 +104,7 @@ class TrainerServiceTest {
         TrainerProfileResponse actual = trainerService.updateTrainer(auth, "John.Smith", request);
 
         assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
-        verify(authenticationService, times(1)).authenticateTrainer(auth);
+        verify(authenticationService, times(1)).authenticateTrainer(auth, true);
         verify(authenticationService, times(1)).requireSameUser(auth, "John.Smith");
         verify(trainerRepository, times(1)).findByUsername("John.Smith");
         verify(trainerMapper, times(1)).updateEntity(existing, request);
@@ -120,19 +121,19 @@ class TrainerServiceTest {
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessageContaining("Trainer not found");
 
-        verify(authenticationService, times(1)).authenticateTrainer(auth);
+        verify(authenticationService, times(1)).authenticateTrainer(auth, true);
         verify(trainerRepository, times(1)).findByUsername("John.Smith");
         verify(trainerMapper, never()).toProfile(trainer);
     }
 
     @Test
     void shouldRejectUnauthenticatedTrainerLookup() {
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainer(auth);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainer(auth, true);
 
         assertThatThrownBy(() -> trainerService.getTrainerProfile(auth, "John.Smith"))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainer(auth);
+        verify(authenticationService, times(1)).authenticateTrainer(auth, true);
         verify(trainerRepository, never()).findByUsername("John.Smith");
     }
 
@@ -146,7 +147,7 @@ class TrainerServiceTest {
         TrainerProfileResponse actual = trainerService.getTrainerProfile(auth, "John.Smith");
 
         assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
-        verify(authenticationService, times(1)).authenticateTrainer(auth);
+        verify(authenticationService, times(1)).authenticateTrainer(auth, true);
         verify(authenticationService, times(1)).requireSameUser(auth, "John.Smith");
         verify(trainerRepository, times(1)).findByUsername("John.Smith");
     }
@@ -154,12 +155,12 @@ class TrainerServiceTest {
     @Test
     void shouldRejectUnauthenticatedUpdateTrainer() {
         UpdateTrainerProfileRequest request = TestDataFactory.updateTrainerProfileRequest();
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainer(auth);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainer(auth, true);
 
         assertThatThrownBy(() -> trainerService.updateTrainer(auth, "John.Smith", request))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainer(auth);
+        verify(authenticationService, times(1)).authenticateTrainer(auth, true);
         verify(trainerRepository, never()).findByUsername("John.Smith");
         verify(trainerRepository, never()).save(any());
     }
@@ -215,10 +216,10 @@ class TrainerServiceTest {
     void shouldSetActivationUsingAuthIgnoringActive() {
         trainerService.setActivation(auth, "John.Smith", false);
 
-        verify(authenticationService).authenticateTrainerIgnoringActive(auth);
+        verify(authenticationService).authenticateTrainer(auth, false);
         verify(authenticationService).requireSameUser(auth, "John.Smith");
         verify(userService).setActive("John.Smith", false);
-        verify(authenticationService, never()).authenticateTrainer(any());
+        verify(authenticationService, never()).authenticateTrainer(any(), eq(true));
     }
 
     @Test

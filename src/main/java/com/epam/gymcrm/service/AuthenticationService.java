@@ -24,27 +24,17 @@ public class AuthenticationService {
     }
 
     @Transactional(readOnly = true)
-    public void authenticateTrainee(Credentials credentials) {
-        authenticateInternal(credentials, AuthenticationTarget.TRAINEE);
+    public void authenticateTrainee(Credentials credentials, boolean requireActive) {
+        authenticateInternal(credentials,
+                requireActive ? AuthenticationTarget.TRAINEE : AuthenticationTarget.TRAINEE_ANY_STATUS);
         log.debug("Trainee credentials check: match");
     }
 
     @Transactional(readOnly = true)
-    public void authenticateTrainer(Credentials credentials) {
-        authenticateInternal(credentials, AuthenticationTarget.TRAINER);
+    public void authenticateTrainer(Credentials credentials, boolean requireActive) {
+        authenticateInternal(credentials,
+                requireActive ? AuthenticationTarget.TRAINER : AuthenticationTarget.TRAINER_ANY_STATUS);
         log.debug("Trainer credentials check: match");
-    }
-
-    @Transactional(readOnly = true)
-    public void authenticateTraineeIgnoringActive(Credentials credentials) {
-        authenticateInternal(credentials, AuthenticationTarget.TRAINEE_ANY_STATUS);
-        log.debug("Trainee credentials check (ignoring active): match");
-    }
-
-    @Transactional(readOnly = true)
-    public void authenticateTrainerIgnoringActive(Credentials credentials) {
-        authenticateInternal(credentials, AuthenticationTarget.TRAINER_ANY_STATUS);
-        log.debug("Trainer credentials check (ignoring active): match");
     }
 
     public void requireSameUser(Credentials auth, String username) {
@@ -75,7 +65,6 @@ public class AuthenticationService {
     private Session getSession() {
         return sessionFactory.getCurrentSession();
     }
-
 
     private enum AuthenticationTarget {
         USER("SELECT COUNT(u) FROM UserEntity u "

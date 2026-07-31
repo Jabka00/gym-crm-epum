@@ -33,6 +33,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -104,7 +105,7 @@ class TraineeServiceTest {
         var actual = traineeService.updateTrainee(auth, "Alice.Walker", request);
 
         assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(authenticationService, times(1)).requireSameUser(auth, "Alice.Walker");
         verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
         verify(traineeMapper, times(1)).updateEntity(existing, request);
@@ -134,18 +135,18 @@ class TraineeServiceTest {
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessageContaining("Trainee not found");
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
     }
 
     @Test
     void shouldRejectUnauthenticatedTraineeProfileLookup() {
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth, true);
 
         assertThatThrownBy(() -> traineeService.getTraineeProfile(auth, "Alice.Walker"))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(traineeRepository, never()).findByUsername("Alice.Walker");
     }
 
@@ -159,7 +160,7 @@ class TraineeServiceTest {
         TraineeProfileResponse actual = traineeService.getTraineeProfile(auth, "Alice.Walker");
 
         assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(authenticationService, times(1)).requireSameUser(auth, "Alice.Walker");
         verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
     }
@@ -167,24 +168,24 @@ class TraineeServiceTest {
     @Test
     void shouldRejectUnauthenticatedUpdateTrainee() {
         UpdateTraineeProfileRequest request = TestDataFactory.updateTraineeProfileRequest();
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth, true);
 
         assertThatThrownBy(() -> traineeService.updateTrainee(auth, "Alice.Walker", request))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(traineeRepository, never()).findByUsername("Alice.Walker");
         verify(traineeRepository, never()).save(any());
     }
 
     @Test
     void shouldRejectUnauthenticatedNotAssignedTrainersLookup() {
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth, true);
 
         assertThatThrownBy(() -> traineeService.getNotAssignedTrainers(auth, "Alice.Walker"))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(trainerRepository, never()).findNotAssignedToTrainee("Alice.Walker");
     }
 
@@ -195,19 +196,19 @@ class TraineeServiceTest {
 
         traineeService.deleteTraineeByUsername(auth, "Alice.Walker");
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
         verify(traineeRepository, times(1)).deleteByUsername("Alice.Walker");
     }
 
     @Test
     void shouldRejectUnauthenticatedTraineeDeletion() {
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth, true);
 
         assertThatThrownBy(() -> traineeService.deleteTraineeByUsername(auth, "Alice.Walker"))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(traineeRepository, never()).deleteByUsername("Alice.Walker");
     }
 
@@ -222,7 +223,7 @@ class TraineeServiceTest {
         List<TrainerShortDto> actual = traineeService.getNotAssignedTrainers(auth, "Alice.Walker");
 
         assertThat(actual).containsExactly(trainerShort);
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(trainerRepository, times(1)).findNotAssignedToTrainee("Alice.Walker");
     }
 
@@ -234,21 +235,22 @@ class TraineeServiceTest {
         when(trainerRepository.findByUsernames(Set.of("John.Smith"))).thenReturn(List.of(trainer));
         when(traineeRepository.save(trainee)).thenReturn(trainee);
 
-        traineeService.updateTrainersList(auth, "Alice.Walker", Set.of("John.Smith"));
+        TraineeEntity actual = traineeService.updateTrainersList(auth, "Alice.Walker", Set.of("John.Smith"));
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(traineeRepository, times(1)).save(trainee);
-        assertThat(trainee.getTrainers()).containsExactly(trainer);
+        assertThat(actual).isSameAs(trainee);
+        assertThat(actual.getTrainers()).containsExactly(trainer);
     }
 
     @Test
     void shouldRejectUnauthenticatedTrainersListUpdate() {
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth, true);
 
         assertThatThrownBy(() -> traineeService.updateTrainersList(auth, "Alice.Walker", Set.of("John.Smith")))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
         verify(traineeRepository, never()).findByUsername("Alice.Walker");
     }
 
@@ -307,14 +309,15 @@ class TraineeServiceTest {
         assertThatThrownBy(() -> traineeService.getTraineeProfile(auth, "Missing.User"))
                 .isInstanceOf(EntityNotFoundException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, true);
     }
 
     @Test
     void traineeMapperShouldMapEntityToProfile() {
         TraineeMapper mapper = new TraineeMapper(
                 org.mockito.Mockito.mock(UsernameGenerator.class),
-                org.mockito.Mockito.mock(PasswordGenerator.class));
+                org.mockito.Mockito.mock(PasswordGenerator.class),
+                org.mockito.Mockito.mock(TrainerMapper.class));
         TraineeEntity entity = TestDataFactory.traineeWithId(5L, "Jane.Doe");
         entity.getUser().setFirstName("Jane");
         entity.getUser().setLastName("Doe");
@@ -336,10 +339,10 @@ class TraineeServiceTest {
     void shouldSetActivationUsingAuthIgnoringActive() {
         traineeService.setActivation(auth, "Alice.Walker", false);
 
-        verify(authenticationService).authenticateTraineeIgnoringActive(auth);
+        verify(authenticationService).authenticateTrainee(auth, false);
         verify(authenticationService).requireSameUser(auth, "Alice.Walker");
         verify(userService).setActive("Alice.Walker", false);
-        verify(authenticationService, never()).authenticateTrainee(any());
+        verify(authenticationService, never()).authenticateTrainee(any(), eq(true));
     }
 
     @Test
@@ -348,7 +351,8 @@ class TraineeServiceTest {
         when(usernameGenerator.generateUniqueUsername("Jane", "Doe")).thenReturn("Jane.Doe");
         PasswordGenerator passwordGenerator = org.mockito.Mockito.mock(PasswordGenerator.class);
         when(passwordGenerator.generatePassword()).thenReturn("Pass1234");
-        TraineeMapper mapper = new TraineeMapper(usernameGenerator, passwordGenerator);
+        TraineeMapper mapper = new TraineeMapper(usernameGenerator, passwordGenerator,
+                org.mockito.Mockito.mock(TrainerMapper.class));
         CreateTraineeRequest request = TestDataFactory.createTraineeRequest("Jane", "Doe");
 
         TraineeEntity actual = mapper.toEntity(request);
@@ -366,7 +370,8 @@ class TraineeServiceTest {
     void traineeMapperShouldUpdateExistingEntityInPlace() {
         TraineeMapper mapper = new TraineeMapper(
                 org.mockito.Mockito.mock(UsernameGenerator.class),
-                org.mockito.Mockito.mock(PasswordGenerator.class));
+                org.mockito.Mockito.mock(PasswordGenerator.class),
+                org.mockito.Mockito.mock(TrainerMapper.class));
         TraineeEntity existing = TestDataFactory.traineeWithId(3L, "Jane.Doe");
         existing.getUser().setPassword("storedPass");
         existing.getUser().setActive(false);
