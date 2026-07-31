@@ -117,7 +117,7 @@ class TrainerControllerTest {
                         .param("reqUsername", "John.Smith")
                         .param("password", "pass1234AB"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.trainings[0].trainingName").value("Morning Yoga"));
+                .andExpect(jsonPath("$[0].trainingName").value("Morning Yoga"));
     }
 
     @Test
@@ -131,7 +131,7 @@ class TrainerControllerTest {
                         .param("reqUsername", "John.Smith")
                         .param("password", "pass1234AB"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.trainings").isArray());
+                .andExpect(jsonPath("$").isArray());
     }
 
     @Test
@@ -325,7 +325,7 @@ class TrainerControllerTest {
     @Test
     void register_returns409_onDualRole() throws Exception {
         when(trainerService.createTrainer(any(CreateTrainerRequest.class)))
-                .thenThrow(new DualRoleException("Alice.Walker", "trainee"));
+                .thenThrow(new DualRoleException("trainee"));
 
         mockMvc.perform(post("/trainers")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -39,7 +39,7 @@ public class TrainerService {
         TrainerEntity trainer = trainerMapper.toEntity(request, specialization);
         String username = trainer.getUser().getUsername();
         if (traineeRepository.findByUsername(username).isPresent()) {
-            throw new DualRoleException(username, "trainee");
+            throw new DualRoleException("trainee");
         }
 
         TrainerEntity created = trainerRepository.save(trainer);

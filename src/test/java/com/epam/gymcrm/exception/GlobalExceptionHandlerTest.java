@@ -92,11 +92,11 @@ class GlobalExceptionHandlerTest {
     @Test
     void shouldMapInvalidOperation() {
         ProblemDetail problem = handler.handleInvalidOperation(
-                new DualRoleException("Alice.Walker", "trainer"));
+                new DualRoleException("trainer"));
 
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
         assertThat(problem.getTitle()).isEqualTo("Conflict");
-        assertThat(problem.getDetail()).contains("Alice.Walker");
+        assertThat(problem.getDetail()).contains("trainer");
     }
 
     @SuppressWarnings("unused")

@@ -6,7 +6,7 @@ import com.epam.gymcrm.dto.request.CreateTrainerRequest;
 import com.epam.gymcrm.dto.request.UpdateTrainerProfileRequest;
 import com.epam.gymcrm.dto.response.RegistrationResponse;
 import com.epam.gymcrm.dto.response.TrainerProfileResponse;
-import com.epam.gymcrm.dto.response.TrainingListResponse;
+import com.epam.gymcrm.dto.response.TrainingShortDto;
 import com.epam.gymcrm.service.TrainerService;
 import com.epam.gymcrm.service.TrainingService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/trainers")
@@ -88,20 +89,20 @@ public class TrainerController {
     @Operation(summary = "Get trainer trainings")
     @ApiResponse(responseCode = "200", description = "Trainings returned")
     @ApiResponse(responseCode = "401", description = "Unauthorized")
-    public TrainingListResponse getTrainings(
+    public List<TrainingShortDto> getTrainings(
             @PathVariable("username") String username,
             @RequestParam(value = "periodFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodFrom,
             @RequestParam(value = "periodTo", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodTo,
             @RequestParam(value = "traineeName", required = false) String traineeName,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
             @RequestParam("password") @NotBlank String password) {
-        return new TrainingListResponse(trainingService.getTrainerTrainings(
+        return trainingService.getTrainerTrainings(
                 credentials(reqUsername, password),
                 username,
                 periodFrom,
                 periodTo,
                 traineeName
-        ));
+        );
     }
 
     @PatchMapping("/{username}/activation")

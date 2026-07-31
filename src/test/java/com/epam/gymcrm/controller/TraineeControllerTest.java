@@ -129,7 +129,7 @@ class TraineeControllerTest {
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.trainers[0].username").value("John.Smith"));
+                .andExpect(jsonPath("$[0].username").value("John.Smith"));
     }
 
     @Test
@@ -150,7 +150,7 @@ class TraineeControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.trainers[0].username").value("John.Smith"));
+                .andExpect(jsonPath("$[0].username").value("John.Smith"));
     }
 
     @Test
@@ -170,7 +170,7 @@ class TraineeControllerTest {
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.trainings[0].trainingName").value("Morning Yoga"));
+                .andExpect(jsonPath("$[0].trainingName").value("Morning Yoga"));
     }
 
     @Test
@@ -184,7 +184,7 @@ class TraineeControllerTest {
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.trainings").isArray());
+                .andExpect(jsonPath("$").isArray());
     }
 
     @Test
@@ -199,7 +199,7 @@ class TraineeControllerTest {
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.trainings").isArray());
+                .andExpect(jsonPath("$").isArray());
     }
 
     @Test
@@ -246,6 +246,16 @@ class TraineeControllerTest {
                         .param("password", "secret1234")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateTrainers_returns400_whenListEmpty() throws Exception {
+        mockMvc.perform(put("/trainees/Alice.Walker/trainers")
+                        .param("reqUsername", "Alice.Walker")
+                        .param("password", "secret1234")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trainers\":[]}"))
                 .andExpect(status().isBadRequest());
     }
 

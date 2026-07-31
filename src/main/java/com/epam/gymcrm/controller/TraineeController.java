@@ -7,8 +7,8 @@ import com.epam.gymcrm.dto.request.TrainerListUpdateRequest;
 import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
 import com.epam.gymcrm.dto.response.RegistrationResponse;
 import com.epam.gymcrm.dto.response.TraineeProfileResponse;
-import com.epam.gymcrm.dto.response.TrainerListResponse;
-import com.epam.gymcrm.dto.response.TrainingListResponse;
+import com.epam.gymcrm.dto.response.TrainerShortDto;
+import com.epam.gymcrm.dto.response.TrainingShortDto;
 import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.service.TraineeService;
 import com.epam.gymcrm.service.TrainingService;
@@ -35,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 
 @RestController
 @RequestMapping("/trainees")
@@ -106,13 +107,11 @@ public class TraineeController {
     @Operation(summary = "Get trainers not assigned to trainee")
     @ApiResponse(responseCode = "200", description = "Unassigned trainers returned")
     @ApiResponse(responseCode = "401", description = "Unauthorized")
-    public TrainerListResponse getUnassignedTrainers(
+    public List<TrainerShortDto> getUnassignedTrainers(
             @PathVariable("username") String username,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
             @RequestParam("password") @NotBlank String password) {
-        return new TrainerListResponse(
-                traineeService.getNotAssignedTrainers(credentials(reqUsername, password), username)
-        );
+        return traineeService.getNotAssignedTrainers(credentials(reqUsername, password), username);
     }
 
     @PutMapping("/{username}/trainers")
@@ -121,16 +120,14 @@ public class TraineeController {
     @ApiResponse(responseCode = "200", description = "Trainers list updated")
     @ApiResponse(responseCode = "400", description = "Validation error")
     @ApiResponse(responseCode = "401", description = "Unauthorized")
-    public TrainerListResponse updateTrainers(
+    public List<TrainerShortDto> updateTrainers(
             @PathVariable("username") String username,
             @RequestBody @Valid TrainerListUpdateRequest request,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
             @RequestParam("password") @NotBlank String password) {
         Credentials auth = credentials(reqUsername, password);
         traineeService.updateTrainersList(auth, username, new HashSet<>(request.trainers()));
-        return new TrainerListResponse(
-                traineeService.getTraineeProfile(auth, username).trainers()
-        );
+        return traineeService.getTraineeProfile(auth, username).trainers();
     }
 
     @GetMapping("/{username}/trainings")
@@ -138,7 +135,7 @@ public class TraineeController {
     @Operation(summary = "Get trainee trainings")
     @ApiResponse(responseCode = "200", description = "Trainings returned")
     @ApiResponse(responseCode = "401", description = "Unauthorized")
-    public TrainingListResponse getTrainings(
+    public List<TrainingShortDto> getTrainings(
             @PathVariable("username") String username,
             @RequestParam(value = "periodFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodFrom,
             @RequestParam(value = "periodTo", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodTo,
@@ -147,14 +144,14 @@ public class TraineeController {
             @RequestParam("reqUsername") @NotBlank String reqUsername,
             @RequestParam("password") @NotBlank String password) {
         TrainingType type = parseTrainingType(trainingType);
-        return new TrainingListResponse(trainingService.getTraineeTrainings(
+        return trainingService.getTraineeTrainings(
                 credentials(reqUsername, password),
                 username,
                 periodFrom,
                 periodTo,
                 trainerName,
                 type
-        ));
+        );
     }
 
     @PatchMapping("/{username}/activation")
