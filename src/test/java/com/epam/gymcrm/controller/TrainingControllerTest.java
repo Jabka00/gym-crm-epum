@@ -99,6 +99,25 @@ class TrainingControllerTest {
                 .andExpect(jsonPath("$.title").value("Validation Failed"));
     }
 
+    @Test
+    void addTraining_returns400_whenTrainingDateInFuture() throws Exception {
+        mockMvc.perform(post("/trainings")
+                        .param("reqUsername", "Alice.Walker")
+                        .param("password", "secret1234")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "traineeUsername":"Alice.Walker",
+                                  "trainerUsername":"John.Smith",
+                                  "trainingName":"Morning Yoga",
+                                  "trainingDate":"2099-01-01",
+                                  "trainingDuration":60
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation Failed"));
+    }
+
 
     @Test
     void addTraining_returns401_whenCredentialsInvalid() throws Exception {

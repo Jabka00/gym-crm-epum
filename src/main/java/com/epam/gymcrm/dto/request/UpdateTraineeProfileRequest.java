@@ -1,7 +1,7 @@
 package com.epam.gymcrm.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -15,7 +15,7 @@ public record UpdateTraineeProfileRequest(
         @Size(max = 100, message = "Last name must not exceed 100 characters")
         String lastName,
 
-        @Past(message = "Date of birth must be in the past")
+        @PastOrPresent(message = "Date of birth must be today or in the past")
         LocalDate dateOfBirth,
 
         @Size(max = 255, message = "Address must not exceed 255 characters")

@@ -3,6 +3,7 @@ package com.epam.gymcrm.dto.request;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -21,6 +22,7 @@ public record AddTrainingRequest(
         String trainingName,
 
         @NotNull(message = "Training date is required")
+        @PastOrPresent(message = "Training date must be today or in the past")
         LocalDate trainingDate,
 
         @NotNull(message = "Training duration is required")

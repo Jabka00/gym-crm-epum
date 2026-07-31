@@ -29,9 +29,11 @@ import java.util.List;
 public class WebConfig implements WebMvcConfigurer {
 
     private final LocalValidatorFactoryBean validator;
+    private final WebConfigurationProperties webProperties;
 
-    public WebConfig(LocalValidatorFactoryBean validator) {
+    public WebConfig(LocalValidatorFactoryBean validator, WebConfigurationProperties webProperties) {
         this.validator = validator;
+        this.webProperties = webProperties;
     }
 
     @Bean
@@ -59,8 +61,8 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/webjars/**")
-                .addResourceLocations("classpath:/META-INF/resources/webjars/");
+        registry.addResourceHandler(webProperties.resourceHandler())
+                .addResourceLocations(webProperties.resourceLocation());
     }
 
     @Override
