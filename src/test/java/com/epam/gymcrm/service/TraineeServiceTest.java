@@ -95,7 +95,7 @@ class TraineeServiceTest {
                 "Alice", "Walker", LocalDate.of(1995, 4, 12), "Odesa");
         TraineeEntity existing = TestDataFactory.traineeWithId(1L, "Alice.Walker");
         TraineeProfileResponse expected = new TraineeProfileResponse(
-                "Alice", "Walker", LocalDate.of(1995, 4, 12), "Odesa", true, List.of());
+                "Alice.Walker", "Alice", "Walker", LocalDate.of(1995, 4, 12), "Odesa", true, List.of());
 
         when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(existing));
         when(traineeRepository.save(existing)).thenReturn(existing);
@@ -323,6 +323,7 @@ class TraineeServiceTest {
 
         TraineeProfileResponse actual = mapper.toProfile(entity);
 
+        assertThat(actual.username()).isEqualTo("Jane.Doe");
         assertThat(actual.firstName()).isEqualTo("Jane");
         assertThat(actual.lastName()).isEqualTo("Doe");
         assertThat(actual.dateOfBirth()).isEqualTo(LocalDate.of(1998, 5, 20));

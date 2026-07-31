@@ -180,6 +180,7 @@ public final class TestDataFactory {
 
     public static TraineeProfileResponse traineeProfileResponse() {
         return new TraineeProfileResponse(
+                "Alice.Walker",
                 "Alice",
                 "Walker",
                 LocalDate.of(1995, 4, 12),
@@ -202,6 +203,7 @@ public final class TestDataFactory {
 
     public static TrainerProfileResponse trainerProfileResponse() {
         return new TrainerProfileResponse(
+                "John.Smith",
                 "John",
                 "Smith",
                 TrainingType.YOGA,

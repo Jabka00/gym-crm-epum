@@ -94,6 +94,7 @@ public class TraineeService {
         return traineeMapper.toProfile(trainee);
     }
 
+    @Transactional
     public void setActivation(Credentials auth, String username, boolean isActive) {
         authenticationService.authenticateTraineeIgnoringActive(auth);
         authenticationService.requireSameUser(auth, username);

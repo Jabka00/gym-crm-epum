@@ -7,6 +7,7 @@ import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
+import com.epam.gymcrm.exception.AccessDeniedException;
 import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
@@ -82,10 +83,26 @@ class TrainingServiceTest {
         trainingService.createTraining(auth, request);
 
         verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).requireSameUser(auth, "Alice.Walker");
         verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
         verify(trainerRepository, times(1)).findByUsername("John.Smith");
         verify(trainingMapper, times(1)).toEntity(request, trainee, trainer, trainingType);
         verify(trainingRepository, times(1)).save(toSave);
+    }
+
+    @Test
+    void shouldRejectCreateTrainingForAnotherTrainee() {
+        AddTrainingRequest request = TestDataFactory.addTrainingRequest("Bob.Jones", "John.Smith");
+        doThrow(new AccessDeniedException()).when(authenticationService)
+                .requireSameUser(auth, "Bob.Jones");
+
+        assertThatThrownBy(() -> trainingService.createTraining(auth, request))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(authenticationService).authenticateTrainee(auth);
+        verify(authenticationService).requireSameUser(auth, "Bob.Jones");
+        verify(traineeRepository, never()).findByUsername(any());
+        verify(trainingRepository, never()).save(any());
     }
 
     @Test

@@ -79,6 +79,7 @@ public class TrainerService {
         return trainerMapper.toProfile(trainer);
     }
 
+    @Transactional
     public void setActivation(Credentials auth, String username, boolean isActive) {
         authenticationService.authenticateTrainerIgnoringActive(auth);
         authenticationService.requireSameUser(auth, username);

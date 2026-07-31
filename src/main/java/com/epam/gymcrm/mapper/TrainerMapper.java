@@ -32,6 +32,7 @@ public class TrainerMapper {
                 ))
                 .toList();
         return new TrainerProfileResponse(
+                user.getUsername(),
                 user.getFirstName(),
                 user.getLastName(),
                 entity.getSpecialization().getTypeName(),

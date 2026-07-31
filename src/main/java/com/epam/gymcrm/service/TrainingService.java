@@ -36,6 +36,7 @@ public class TrainingService {
     @Transactional
     public void createTraining(Credentials auth, AddTrainingRequest request) {
         authenticationService.authenticateTrainee(auth);
+        authenticationService.requireSameUser(auth, request.traineeUsername());
 
         TraineeEntity trainee = traineeRepository.findByUsername(request.traineeUsername())
                 .orElseThrow(TraineeNotFoundException::new);

@@ -94,7 +94,7 @@ class TrainerServiceTest {
         TrainerEntity existing = TestDataFactory.trainerWithId(1L, "John.Smith");
         existing.setSpecialization(specialization);
         TrainerProfileResponse expected = new TrainerProfileResponse(
-                "John", "Smith", TrainingType.BOXING, true, List.of());
+                "John.Smith", "John", "Smith", TrainingType.BOXING, true, List.of());
 
         when(trainerRepository.findByUsername("John.Smith")).thenReturn(Optional.of(existing));
         when(trainerRepository.save(existing)).thenReturn(existing);
@@ -203,6 +203,7 @@ class TrainerServiceTest {
 
         TrainerProfileResponse actual = mapper.toProfile(entity);
 
+        assertThat(actual.username()).isEqualTo("John.Smith");
         assertThat(actual.firstName()).isEqualTo("John");
         assertThat(actual.lastName()).isEqualTo("Smith");
         assertThat(actual.specialization()).isEqualTo(TrainingType.YOGA);
