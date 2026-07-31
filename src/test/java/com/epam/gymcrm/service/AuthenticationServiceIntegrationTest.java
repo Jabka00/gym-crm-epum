@@ -18,56 +18,42 @@ class AuthenticationServiceIntegrationTest {
     @Test
     void shouldMatchSeedTraineeCredentials() {
         assertThatCode(() -> authenticationService.authenticateTrainee(
-                new Credentials("Alice.Walker", "qW3eRt5yUi"), true))
+                new Credentials("Alice.Walker", "qW3eRt5yUi")))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void shouldMatchSeedTrainerCredentials() {
         assertThatCode(() -> authenticationService.authenticateTrainer(
-                new Credentials("John.Smith", "pass1234AB"), true))
+                new Credentials("John.Smith", "pass1234AB")))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void shouldRejectWrongPasswordForTrainee() {
         assertThatThrownBy(() -> authenticationService.authenticateTrainee(
-                new Credentials("Alice.Walker", "WrongPass1"), true))
+                new Credentials("Alice.Walker", "WrongPass1")))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
 
     @Test
     void shouldRejectTrainerCredentialsForTraineeAuthentication() {
         assertThatThrownBy(() -> authenticationService.authenticateTrainee(
-                new Credentials("John.Smith", "pass1234AB"), true))
+                new Credentials("John.Smith", "pass1234AB")))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
 
     @Test
     void shouldRejectInactiveTraineeCredentials() {
         assertThatThrownBy(() -> authenticationService.authenticateTrainee(
-                new Credentials("Carol.White", "Hn2jKx9cVb"), true))
+                new Credentials("Carol.White", "Hn2jKx9cVb")))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
 
     @Test
     void shouldRejectInactiveTrainerCredentials() {
         assertThatThrownBy(() -> authenticationService.authenticateTrainer(
-                new Credentials("Mike.Brown", "Tz7nVbCx4R"), true))
+                new Credentials("Mike.Brown", "Tz7nVbCx4R")))
                 .isInstanceOf(InvalidCredentialsException.class);
-    }
-
-    @Test
-    void shouldAllowInactiveTraineeWhenActiveNotRequired() {
-        assertThatCode(() -> authenticationService.authenticateTrainee(
-                new Credentials("Carol.White", "Hn2jKx9cVb"), false))
-                .doesNotThrowAnyException();
-    }
-
-    @Test
-    void shouldAllowInactiveTrainerWhenActiveNotRequired() {
-        assertThatCode(() -> authenticationService.authenticateTrainer(
-                new Credentials("Mike.Brown", "Tz7nVbCx4R"), false))
-                .doesNotThrowAnyException();
     }
 }

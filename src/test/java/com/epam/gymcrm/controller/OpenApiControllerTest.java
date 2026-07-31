@@ -1,8 +1,8 @@
 package com.epam.gymcrm.controller;
 
-import com.epam.gymcrm.dto.request.ActivateDeactivateRequest;
 import com.epam.gymcrm.dto.request.CreateTraineeRequest;
 import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
+import com.epam.gymcrm.mapper.TraineeMapper;
 import com.epam.gymcrm.service.TraineeService;
 import com.epam.gymcrm.service.TrainingService;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -38,12 +38,15 @@ class OpenApiControllerTest {
     @Mock
     private TrainingService trainingService;
 
+    @Mock
+    private TraineeMapper traineeMapper;
+
     private OpenApiController controller;
     private TraineeController traineeController;
 
     @BeforeEach
     void setUp() {
-        traineeController = new TraineeController(traineeService, trainingService);
+        traineeController = new TraineeController(traineeService, trainingService, traineeMapper);
         controller = new OpenApiController(openAPI, handlerMapping);
     }
 
@@ -71,7 +74,7 @@ class OpenApiControllerTest {
                 .contains("Register new trainee")
                 .contains("Get trainee profile")
                 .contains("Update trainee profile")
-                .contains("Activate or deactivate trainee")
+                .contains("Toggle trainee activation")
                 .contains("Delete trainee by username")
                 .contains("\"name\":\"Trainees\"");
     }
@@ -129,7 +132,7 @@ class OpenApiControllerTest {
                 handler("delete", String.class, String.class, String.class));
         mappings.put(
                 RequestMappingInfo.paths("/trainees/{username}/activation").methods(RequestMethod.PATCH).build(),
-                handler("setActivation", String.class, ActivateDeactivateRequest.class, String.class, String.class));
+                handler("toggleActivation", String.class, String.class, String.class));
         mappings.put(
                 RequestMappingInfo.paths("/head-only").methods(RequestMethod.HEAD).build(),
                 handler("register", CreateTraineeRequest.class));

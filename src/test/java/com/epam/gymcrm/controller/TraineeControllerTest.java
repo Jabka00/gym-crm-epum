@@ -1,7 +1,6 @@
 package com.epam.gymcrm.controller;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.request.ActivateDeactivateRequest;
 import com.epam.gymcrm.dto.request.CreateTraineeRequest;
 import com.epam.gymcrm.dto.request.TrainerListUpdateRequest;
 import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
@@ -135,7 +134,7 @@ class TraineeControllerTest {
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].username").value("John.Smith"));
+                .andExpect(jsonPath("$.items[0].username").value("John.Smith"));
     }
 
     @Test
@@ -157,7 +156,7 @@ class TraineeControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].username").value("John.Smith"));
+                .andExpect(jsonPath("$.items[0].username").value("John.Smith"));
     }
 
     @Test
@@ -177,7 +176,7 @@ class TraineeControllerTest {
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].trainingName").value("Morning Yoga"));
+                .andExpect(jsonPath("$.items[0].trainingName").value("Morning Yoga"));
     }
 
     @Test
@@ -191,7 +190,7 @@ class TraineeControllerTest {
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray());
+                .andExpect(jsonPath("$.items").isArray());
     }
 
     @Test
@@ -206,19 +205,17 @@ class TraineeControllerTest {
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray());
+                .andExpect(jsonPath("$.items").isArray());
     }
 
     @Test
-    void setActivation_returns200() throws Exception {
+    void toggleActivation_returns200() throws Exception {
         doNothing().when(traineeService)
-                .setActivation(any(Credentials.class), eq("Alice.Walker"), eq(true));
+                .toggleActivation(any(Credentials.class), eq("Alice.Walker"));
 
         mockMvc.perform(patch("/trainees/Alice.Walker/activation")
                         .param("reqUsername", "Alice.Walker")
-                        .param("password", "secret1234")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new ActivateDeactivateRequest(true))))
+                        .param("password", "secret1234"))
                 .andExpect(status().isOk());
     }
 
@@ -267,16 +264,6 @@ class TraineeControllerTest {
     }
 
     @Test
-    void setActivation_returns400_whenIsActiveMissing() throws Exception {
-        mockMvc.perform(patch("/trainees/Alice.Walker/activation")
-                        .param("reqUsername", "Alice.Walker")
-                        .param("password", "secret1234")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
     void getTrainings_returns400_whenTrainingTypeUnknown() throws Exception {
         mockMvc.perform(get("/trainees/Alice.Walker/trainings")
                         .param("trainingType", "swim")
@@ -313,18 +300,14 @@ class TraineeControllerTest {
     }
 
     @Test
-    void setActivation_returns401_whenCredentialsInvalid() throws Exception {
+    void toggleActivation_returns401_whenCredentialsInvalid() throws Exception {
         doThrow(new InvalidCredentialsException())
                 .when(traineeService)
-                .setActivation(any(Credentials.class), eq("Alice.Walker"), eq(false));
+                .toggleActivation(any(Credentials.class), eq("Alice.Walker"));
 
         mockMvc.perform(patch("/trainees/Alice.Walker/activation")
                         .param("reqUsername", "Alice.Walker")
-                        .param("password", "wrong")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"isActive":false}
-                                """))
+                        .param("password", "wrong"))
                 .andExpect(status().isUnauthorized());
     }
 

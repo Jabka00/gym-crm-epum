@@ -3,7 +3,6 @@ package com.epam.gymcrm.service;
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.entity.UserEntity;
 import com.epam.gymcrm.exception.EntityNotFoundException;
-import com.epam.gymcrm.exception.InvalidOperationException;
 import com.epam.gymcrm.repository.UserRepository;
 import com.epam.gymcrm.support.TestDataFactory;
 import org.junit.jupiter.api.Test;
@@ -57,54 +56,28 @@ class UserServiceTest {
     }
 
     @Test
-    void shouldDeactivateActiveUser() {
+    void shouldToggleActivation() {
         UserEntity user = TestDataFactory.traineeWithId(1L, "Alice.Walker").getUser();
         user.setActive(true);
         when(userRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(user));
         when(userRepository.save(user)).thenReturn(user);
 
-        userService.setActive("Alice.Walker", false);
+        userService.toggleActivation("Alice.Walker");
 
         assertThat(user.isActive()).isFalse();
         verify(userRepository).save(user);
     }
 
     @Test
-    void shouldActivateInactiveUser() {
+    void shouldToggleActivationBackToActive() {
         UserEntity user = TestDataFactory.traineeWithId(1L, "Alice.Walker").getUser();
         user.setActive(false);
         when(userRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(user));
         when(userRepository.save(user)).thenReturn(user);
 
-        userService.setActive("Alice.Walker", true);
+        userService.toggleActivation("Alice.Walker");
 
         assertThat(user.isActive()).isTrue();
         verify(userRepository).save(user);
-    }
-
-    @Test
-    void shouldThrowWhenUserAlreadyActive() {
-        UserEntity user = TestDataFactory.traineeWithId(1L, "Alice.Walker").getUser();
-        user.setActive(true);
-        when(userRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(user));
-
-        assertThatThrownBy(() -> userService.setActive("Alice.Walker", true))
-                .isInstanceOf(InvalidOperationException.class)
-                .hasMessageContaining("already active");
-
-        verify(userRepository, never()).save(any());
-    }
-
-    @Test
-    void shouldThrowWhenUserAlreadyInactive() {
-        UserEntity user = TestDataFactory.traineeWithId(1L, "Alice.Walker").getUser();
-        user.setActive(false);
-        when(userRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(user));
-
-        assertThatThrownBy(() -> userService.setActive("Alice.Walker", false))
-                .isInstanceOf(InvalidOperationException.class)
-                .hasMessageContaining("already inactive");
-
-        verify(userRepository, never()).save(any());
     }
 }

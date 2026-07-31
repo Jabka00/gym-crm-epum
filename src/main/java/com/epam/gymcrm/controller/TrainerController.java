@@ -1,9 +1,9 @@
 package com.epam.gymcrm.controller;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.request.ActivateDeactivateRequest;
 import com.epam.gymcrm.dto.request.CreateTrainerRequest;
 import com.epam.gymcrm.dto.request.UpdateTrainerProfileRequest;
+import com.epam.gymcrm.dto.response.ListResponse;
 import com.epam.gymcrm.dto.response.RegistrationResponse;
 import com.epam.gymcrm.dto.response.TrainerProfileResponse;
 import com.epam.gymcrm.dto.response.TrainingShortDto;
@@ -30,7 +30,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
-import java.util.List;
 
 @RestController
 @RequestMapping("/trainers")
@@ -89,34 +88,32 @@ public class TrainerController {
     @Operation(summary = "Get trainer trainings")
     @ApiResponse(responseCode = "200", description = "Trainings returned")
     @ApiResponse(responseCode = "401", description = "Unauthorized")
-    public List<TrainingShortDto> getTrainings(
+    public ListResponse<TrainingShortDto> getTrainings(
             @PathVariable("username") String username,
             @RequestParam(value = "periodFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodFrom,
             @RequestParam(value = "periodTo", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodTo,
             @RequestParam(value = "traineeName", required = false) String traineeName,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
             @RequestParam("password") @NotBlank String password) {
-        return trainingService.getTrainerTrainings(
+        return new ListResponse<>(trainingService.getTrainerTrainings(
                 credentials(reqUsername, password),
                 username,
                 periodFrom,
                 periodTo,
                 traineeName
-        );
+        ));
     }
 
     @PatchMapping("/{username}/activation")
     @ResponseStatus(HttpStatus.OK)
-    @Operation(summary = "Activate or deactivate trainer")
-    @ApiResponse(responseCode = "200", description = "Activation updated")
-    @ApiResponse(responseCode = "400", description = "Validation error")
+    @Operation(summary = "Toggle trainer activation")
+    @ApiResponse(responseCode = "200", description = "Activation toggled")
     @ApiResponse(responseCode = "401", description = "Unauthorized")
-    public void setActivation(
+    public void toggleActivation(
             @PathVariable("username") String username,
-            @RequestBody @Valid ActivateDeactivateRequest request,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
             @RequestParam("password") @NotBlank String password) {
-        trainerService.setActivation(credentials(reqUsername, password), username, request.isActive());
+        trainerService.toggleActivation(credentials(reqUsername, password), username);
     }
 
     private static Credentials credentials(String username, String password) {

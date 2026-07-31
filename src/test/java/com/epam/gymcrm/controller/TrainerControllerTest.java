@@ -1,7 +1,6 @@
 package com.epam.gymcrm.controller;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.request.ActivateDeactivateRequest;
 import com.epam.gymcrm.dto.request.CreateTrainerRequest;
 import com.epam.gymcrm.dto.request.UpdateTrainerProfileRequest;
 import com.epam.gymcrm.dto.response.RegistrationResponse;
@@ -117,7 +116,7 @@ class TrainerControllerTest {
                         .param("reqUsername", "John.Smith")
                         .param("password", "pass1234AB"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].trainingName").value("Morning Yoga"));
+                .andExpect(jsonPath("$.items[0].trainingName").value("Morning Yoga"));
     }
 
     @Test
@@ -131,19 +130,17 @@ class TrainerControllerTest {
                         .param("reqUsername", "John.Smith")
                         .param("password", "pass1234AB"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray());
+                .andExpect(jsonPath("$.items").isArray());
     }
 
     @Test
-    void setActivation_returns200() throws Exception {
+    void toggleActivation_returns200() throws Exception {
         doNothing().when(trainerService)
-                .setActivation(any(Credentials.class), eq("John.Smith"), eq(false));
+                .toggleActivation(any(Credentials.class), eq("John.Smith"));
 
         mockMvc.perform(patch("/trainers/John.Smith/activation")
                         .param("reqUsername", "John.Smith")
-                        .param("password", "pass1234AB")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new ActivateDeactivateRequest(false))))
+                        .param("password", "pass1234AB"))
                 .andExpect(status().isOk());
     }
 
@@ -169,17 +166,6 @@ class TrainerControllerTest {
                                 """))
                 .andExpect(status().isBadRequest());
     }
-
-    @Test
-    void setActivation_returns400_whenIsActiveMissing() throws Exception {
-        mockMvc.perform(patch("/trainers/John.Smith/activation")
-                        .param("reqUsername", "John.Smith")
-                        .param("password", "pass1234AB")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isBadRequest());
-    }
-
 
     @Test
     void getProfile_returns401_whenCredentialsInvalid() throws Exception {
@@ -208,18 +194,14 @@ class TrainerControllerTest {
     }
 
     @Test
-    void setActivation_returns401_whenCredentialsInvalid() throws Exception {
+    void toggleActivation_returns401_whenCredentialsInvalid() throws Exception {
         doThrow(new InvalidCredentialsException())
                 .when(trainerService)
-                .setActivation(any(Credentials.class), eq("John.Smith"), eq(true));
+                .toggleActivation(any(Credentials.class), eq("John.Smith"));
 
         mockMvc.perform(patch("/trainers/John.Smith/activation")
                         .param("reqUsername", "John.Smith")
-                        .param("password", "wrong")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"isActive":true}
-                                """))
+                        .param("password", "wrong"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -264,18 +246,14 @@ class TrainerControllerTest {
     }
 
     @Test
-    void setActivation_returns403_whenDifferentUser() throws Exception {
+    void toggleActivation_returns403_whenDifferentUser() throws Exception {
         doThrow(new AccessDeniedException())
                 .when(trainerService)
-                .setActivation(any(Credentials.class), eq("John.Smith"), eq(false));
+                .toggleActivation(any(Credentials.class), eq("John.Smith"));
 
         mockMvc.perform(patch("/trainers/John.Smith/activation")
                         .param("reqUsername", "Other.User")
-                        .param("password", "pass1234AB")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"isActive":false}
-                                """))
+                        .param("password", "pass1234AB"))
                 .andExpect(status().isForbidden());
     }
 
@@ -307,18 +285,14 @@ class TrainerControllerTest {
     }
 
     @Test
-    void setActivation_returns404_whenMissing() throws Exception {
+    void toggleActivation_returns404_whenMissing() throws Exception {
         doThrow(new TrainerNotFoundException())
                 .when(trainerService)
-                .setActivation(any(Credentials.class), eq("Missing.User"), eq(true));
+                .toggleActivation(any(Credentials.class), eq("Missing.User"));
 
         mockMvc.perform(patch("/trainers/Missing.User/activation")
                         .param("reqUsername", "Missing.User")
-                        .param("password", "pass1234AB")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"isActive":true}
-                                """))
+                        .param("password", "pass1234AB"))
                 .andExpect(status().isNotFound());
     }
 

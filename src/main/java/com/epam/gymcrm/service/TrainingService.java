@@ -35,7 +35,7 @@ public class TrainingService {
 
     @Transactional
     public void createTraining(Credentials auth, AddTrainingRequest request) {
-        authenticationService.authenticateTrainee(auth, true);
+        authenticationService.authenticateTrainee(auth);
         authenticationService.requireSameUser(auth, request.traineeUsername());
 
         TraineeEntity trainee = traineeRepository.findByUsername(request.traineeUsername())
@@ -58,7 +58,7 @@ public class TrainingService {
             String trainerUsername,
             TrainingType trainingTypeName) {
 
-        authenticationService.authenticateTrainee(auth, true);
+        authenticationService.authenticateTrainee(auth);
 
         if (traineeUsername == null || traineeUsername.isBlank()) {
             throw new ValidationException("Trainee username is required");
@@ -88,7 +88,7 @@ public class TrainingService {
             LocalDate toDate,
             String traineeUsername) {
 
-        authenticationService.authenticateTrainer(auth, true);
+        authenticationService.authenticateTrainer(auth);
 
         if (trainerUsername == null || trainerUsername.isBlank()) {
             throw new ValidationException("Trainer username is required");

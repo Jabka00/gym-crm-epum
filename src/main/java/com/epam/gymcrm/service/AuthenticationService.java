@@ -24,16 +24,14 @@ public class AuthenticationService {
     }
 
     @Transactional(readOnly = true)
-    public void authenticateTrainee(Credentials credentials, boolean requireActive) {
-        authenticateInternal(credentials,
-                requireActive ? AuthenticationTarget.TRAINEE : AuthenticationTarget.TRAINEE_ANY_STATUS);
+    public void authenticateTrainee(Credentials credentials) {
+        authenticateInternal(credentials, AuthenticationTarget.TRAINEE);
         log.debug("Trainee credentials check: match");
     }
 
     @Transactional(readOnly = true)
-    public void authenticateTrainer(Credentials credentials, boolean requireActive) {
-        authenticateInternal(credentials,
-                requireActive ? AuthenticationTarget.TRAINER : AuthenticationTarget.TRAINER_ANY_STATUS);
+    public void authenticateTrainer(Credentials credentials) {
+        authenticateInternal(credentials, AuthenticationTarget.TRAINER);
         log.debug("Trainer credentials check: match");
     }
 
@@ -72,11 +70,7 @@ public class AuthenticationService {
         TRAINEE("SELECT COUNT(e) FROM TraineeEntity e "
                 + "WHERE e.user.username = :username AND e.user.password = :password AND e.user.active = true"),
         TRAINER("SELECT COUNT(e) FROM TrainerEntity e "
-                + "WHERE e.user.username = :username AND e.user.password = :password AND e.user.active = true"),
-        TRAINEE_ANY_STATUS("SELECT COUNT(e) FROM TraineeEntity e "
-                + "WHERE e.user.username = :username AND e.user.password = :password"),
-        TRAINER_ANY_STATUS("SELECT COUNT(e) FROM TrainerEntity e "
-                + "WHERE e.user.username = :username AND e.user.password = :password");
+                + "WHERE e.user.username = :username AND e.user.password = :password AND e.user.active = true");
 
         private final String hql;
 

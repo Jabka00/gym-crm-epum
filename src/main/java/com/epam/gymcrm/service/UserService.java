@@ -2,7 +2,6 @@ package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
 import com.epam.gymcrm.entity.UserEntity;
-import com.epam.gymcrm.exception.InvalidOperationException;
 import com.epam.gymcrm.exception.UserNotFoundException;
 import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.repository.UserRepository;
@@ -29,19 +28,15 @@ public class UserService {
     }
 
     @Transactional
-    public void setActive(String username, boolean isActive) {
+    public void toggleActivation(String username) {
         if (username == null || username.isBlank()) {
             throw new ValidationException("Username cannot be null or empty");
         }
 
         UserEntity user = userRepository.findByUsername(username)
                 .orElseThrow(UserNotFoundException::new);
-        if (user.isActive() == isActive) {
-            throw new InvalidOperationException(
-                    "User is already " + (isActive ? "active" : "inactive"));
-        }
-        user.setActive(isActive);
+        user.setActive(!user.isActive());
         userRepository.save(user);
-        log.info("Set activation for user id={}, active={}", user.getId(), user.isActive());
+        log.info("Toggled activation for user id={}, active={}", user.getId(), user.isActive());
     }
 }

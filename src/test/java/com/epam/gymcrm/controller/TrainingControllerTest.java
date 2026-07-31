@@ -80,9 +80,9 @@ class TrainingControllerTest {
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].name").value("YOGA"))
-                .andExpect(jsonPath("$[1].name").value("CROSSFIT"));
+                .andExpect(jsonPath("$.items[0].id").value(1))
+                .andExpect(jsonPath("$.items[0].name").value("YOGA"))
+                .andExpect(jsonPath("$.items[1].name").value("CROSSFIT"));
     }
 
 
