@@ -23,7 +23,7 @@ class TrainerRepositoryTest {
     private TraineeRepository traineeRepository;
 
     @Test
-    void shouldSaveAndFindTrainerById() {
+    void shouldSaveAndFindTrainerByUsername() {
         TrainerEntity input = TestDataFactory.trainer("Trainer.One");
 
         TrainerEntity saved = trainerRepository.save(input);
@@ -32,12 +32,12 @@ class TrainerRepositoryTest {
         expected.getUser().setId(saved.getId());
 
         assertThat(saved).usingRecursiveComparison()
-                .ignoringFields("trainees", "trainings")
+                .ignoringFields("trainees")
                 .isEqualTo(expected);
-        assertThat(trainerRepository.findById(saved.getId()))
+        assertThat(trainerRepository.findByUsername("Trainer.One"))
                 .get()
                 .usingRecursiveComparison()
-                .ignoringFields("trainees", "trainings")
+                .ignoringFields("trainees")
                 .isEqualTo(expected);
     }
 
@@ -53,31 +53,12 @@ class TrainerRepositoryTest {
         expected.getUser().setFirstName("Jonathan");
 
         assertThat(updated).usingRecursiveComparison()
-                .ignoringFields("trainees", "trainings")
+                .ignoringFields("trainees")
                 .isEqualTo(expected);
-        assertThat(trainerRepository.findById(saved.getId()))
+        assertThat(trainerRepository.findByUsername("Trainer.Two"))
                 .get()
                 .usingRecursiveComparison()
-                .ignoringFields("trainees", "trainings")
-                .isEqualTo(expected);
-    }
-
-    @Test
-    void shouldReturnEmptyWhenTrainerNotFound() {
-        assertThat(trainerRepository.findById(404L)).isEmpty();
-    }
-
-    @Test
-    void shouldFindTrainerByUsername() {
-        TrainerEntity saved = trainerRepository.save(TestDataFactory.trainer("Find.ByUsername"));
-        TrainerEntity expected = TestDataFactory.trainer("Find.ByUsername");
-        expected.setId(saved.getId());
-        expected.getUser().setId(saved.getId());
-
-        assertThat(trainerRepository.findByUsername("Find.ByUsername"))
-                .get()
-                .usingRecursiveComparison()
-                .ignoringFields("trainees", "trainings")
+                .ignoringFields("trainees")
                 .isEqualTo(expected);
     }
 

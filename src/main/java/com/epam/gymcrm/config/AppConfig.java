@@ -9,8 +9,6 @@ import org.springframework.context.annotation.PropertySource;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.stereotype.Controller;
 
-import java.security.SecureRandom;
-
 @Configuration
 @ComponentScan(
         basePackages = "com.epam.gymcrm",
@@ -31,10 +29,5 @@ public class AppConfig {
     @Bean
     public static PropertySourcesPlaceholderConfigurer propertySourcesPlaceholderConfigurer() {
         return new PropertySourcesPlaceholderConfigurer();
-    }
-
-    @Bean
-    public SecureRandom secureRandom() {
-        return new SecureRandom();
     }
 }

@@ -1,13 +1,11 @@
 package com.epam.gymcrm.service;
 
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-@Slf4j
 @Service
 public class PasswordGenerator {
 

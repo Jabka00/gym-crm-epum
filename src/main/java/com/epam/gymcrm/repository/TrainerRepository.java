@@ -33,16 +33,6 @@ public class TrainerRepository {
     }
 
     @Transactional(readOnly = true)
-    public Optional<TrainerEntity> findById(Long id) {
-        return getSession()
-                .createQuery(
-                        "FROM TrainerEntity t LEFT JOIN FETCH t.specialization WHERE t.id = :id",
-                        TrainerEntity.class)
-                .setParameter("id", id)
-                .uniqueResultOptional();
-    }
-
-    @Transactional(readOnly = true)
     public Optional<TrainerEntity> findByUsername(String username) {
         return getSession()
                 .createQuery(
