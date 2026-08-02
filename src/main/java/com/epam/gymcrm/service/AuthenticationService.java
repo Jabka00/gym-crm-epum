@@ -3,6 +3,7 @@ package com.epam.gymcrm.service;
 import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.exception.AccessDeniedException;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
+import com.epam.gymcrm.metrics.GymCrmMetrics;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Session;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthenticationService {
 
     private final SessionFactory sessionFactory;
+    private final GymCrmMetrics metrics;
 
     @Transactional(readOnly = true)
     public void authenticate(Credentials credentials) {
@@ -45,6 +47,7 @@ public class AuthenticationService {
         if (credentials == null
                 || credentials.username() == null || credentials.username().isBlank()
                 || credentials.password() == null || credentials.password().isBlank()) {
+            metrics.incrementLoginFailures();
             throw new InvalidCredentialsException();
         }
 
@@ -56,6 +59,7 @@ public class AuthenticationService {
 
         if (count == null || count == 0) {
             log.debug("{} credentials check: no match", target);
+            metrics.incrementLoginFailures();
             throw new InvalidCredentialsException();
         }
     }

@@ -2,6 +2,7 @@ package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
+import com.epam.gymcrm.metrics.GymCrmMetrics;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.query.Query;
@@ -28,6 +29,9 @@ class AuthenticationServiceTest {
 
     @Mock
     private SessionFactory sessionFactory;
+
+    @Mock
+    private GymCrmMetrics metrics;
 
     @Mock
     private Session session;

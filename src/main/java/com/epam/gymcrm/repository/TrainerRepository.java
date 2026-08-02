@@ -71,6 +71,15 @@ public class TrainerRepository {
                 .getResultList();
     }
 
+    @Transactional(readOnly = true)
+    public long countActive() {
+        return getSession()
+                .createQuery(
+                        "SELECT count(t) FROM TrainerEntity t WHERE t.user.active = true",
+                        Long.class)
+                .getSingleResult();
+    }
+
     private Session getSession() {
         return sessionFactory.getCurrentSession();
     }

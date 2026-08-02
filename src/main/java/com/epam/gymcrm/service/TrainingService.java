@@ -10,6 +10,7 @@ import com.epam.gymcrm.exception.TraineeNotFoundException;
 import com.epam.gymcrm.exception.TrainerNotFoundException;
 import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TrainingMapper;
+import com.epam.gymcrm.metrics.GymCrmMetrics;
 import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
@@ -32,9 +33,14 @@ public class TrainingService {
     private final TrainerRepository trainerRepository;
     private final TrainingMapper trainingMapper;
     private final AuthenticationService authenticationService;
+    private final GymCrmMetrics metrics;
 
     @Transactional
     public void createTraining(Credentials auth, AddTrainingRequest request) {
+        metrics.recordTrainingCreation(() -> doCreateTraining(auth, request));
+    }
+
+    private void doCreateTraining(Credentials auth, AddTrainingRequest request) {
         authenticationService.authenticateTrainee(auth);
         authenticationService.requireSameUser(auth, request.traineeUsername());
 
@@ -46,11 +52,23 @@ public class TrainingService {
         TrainingEntity training = trainingMapper.toEntity(
                 request, trainee, trainer, trainer.getSpecialization());
         TrainingEntity created = trainingRepository.save(training);
+        metrics.incrementTrainingsCreated();
         log.info("Training created: id={}", created.getId());
     }
 
     @Transactional(readOnly = true)
     public List<TrainingShortDto> getTraineeTrainings(
+            Credentials auth,
+            String traineeUsername,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String trainerUsername,
+            TrainingType trainingTypeName) {
+        return metrics.recordTraineeTrainingsQuery(() -> doGetTraineeTrainings(
+                auth, traineeUsername, fromDate, toDate, trainerUsername, trainingTypeName));
+    }
+
+    private List<TrainingShortDto> doGetTraineeTrainings(
             Credentials auth,
             String traineeUsername,
             LocalDate fromDate,

@@ -13,6 +13,7 @@ import com.epam.gymcrm.exception.EntityNotFoundException;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TrainingMapper;
+import com.epam.gymcrm.metrics.GymCrmMetrics;
 import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
@@ -33,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -56,6 +58,9 @@ class TrainingServiceTest {
     @Mock
     private AuthenticationService authenticationService;
 
+    @Mock
+    private GymCrmMetrics metrics;
+
     @InjectMocks
     private TrainingService trainingService;
 
@@ -64,6 +69,12 @@ class TrainingServiceTest {
     @BeforeEach
     void setUp() {
         auth = TestDataFactory.credentials();
+        lenient().doAnswer(invocation -> {
+            invocation.getArgument(0, Runnable.class).run();
+            return null;
+        }).when(metrics).recordTrainingCreation(any());
+        lenient().when(metrics.recordTraineeTrainingsQuery(any())).thenAnswer(invocation ->
+                invocation.getArgument(0, java.util.function.Supplier.class).get());
     }
 
     @Test
