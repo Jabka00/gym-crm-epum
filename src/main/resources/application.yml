@@ -1,0 +1,15 @@
+server:
+  port: 8081
+
+spring:
+  profiles:
+    default: local
+  config:
+    import: optional:file:.env.properties
+  jpa:
+    open-in-view: false
+    database-platform: org.hibernate.dialect.MySQLDialect
+
+openapi:
+  swagger-ui:
+    version: 5.18.2
