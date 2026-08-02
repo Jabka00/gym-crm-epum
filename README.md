@@ -1,6 +1,6 @@
 # Gym CRM
 
-Spring + Hibernate CRM for trainees, trainers, and training sessions.
+Spring Boot + Hibernate CRM for trainees, trainers, and training sessions.
 
 ## Requirements
 
@@ -12,7 +12,7 @@ Spring + Hibernate CRM for trainees, trainers, and training sessions.
 
 ```bash
 docker compose up -d
-mvn exec:java
+mvn spring-boot:run
 ```
 
 Stop database:
@@ -28,7 +28,7 @@ docker compose up -d
 mvn test
 ```
 
-Integration tests use the same MySQL instance as the app (`gymdb` on port `3306`). Seed data from `docker/mysql/init/` must be present.
+Integration tests use the same MySQL instance as the app (`gymdb` on port `3307`). Seed data from `docker/mysql/init/` must be present.
 
 If schema validation fails (for example, `missing column [duration_minutes]`), reset the database volume and recreate it:
 
@@ -45,7 +45,7 @@ docker exec -i gym-crm-mysql mysql -ugym_user -pgym_password gymdb < docker/mysq
 
 ## Database
 
-MySQL runs in Docker on port `3306`. Schema and seed data are applied on first container start from `docker/mysql/init/`.
+MySQL runs in Docker on host port `3307` (container `3306`). Schema and seed data are applied on first container start from `docker/mysql/init/`.
 
 | | |
 |---|---|
@@ -53,12 +53,12 @@ MySQL runs in Docker on port `3306`. Schema and seed data are applied on first c
 | User | `gym_user` |
 | Password | `gym_password` |
 
-Connection settings: `src/main/resources/application.properties`.
+Connection settings: `src/main/resources/application.properties` (`spring.datasource.*`, `spring.jpa.*`).
 
 ## Structure
 
 - `entity` — JPA entities
 - `repository` — Hibernate `SessionFactory` repositories
 - `service` — business logic
-- `mapper` — MapStruct DTO mapping
-- `config` — Spring and Hibernate configuration
+- `mapper` — DTO mapping
+- `config` — Spring Boot / Hibernate configuration
