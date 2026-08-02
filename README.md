@@ -64,24 +64,19 @@ Shared settings live in `application.yml`. Sensitive values use placeholders:
 ## Tests
 
 ```bash
-docker compose up -d
 mvn test
 ```
 
-Integration tests use the `test` profile against the same MySQL instance (`gymdb` on port `3307`). Seed data from `docker/mysql/init/` must be present.
+Tests use the `test` profile with an in-memory H2 database (`application-test.yml`). Docker MySQL is **not** required for `mvn test`.
 
-If schema validation fails (for example, `missing column [duration_minutes]`), reset the database volume and recreate it:
+| Layer | Approach |
+|-------|----------|
+| Service | Mockito unit tests |
+| Repository | `@DataJpaTest` + H2 (`@RepositoryDataJpaTest`) |
+| Controller | `@WebMvcTest` + MockMvc (services mocked) |
+| Auth flow | sparse `@SpringBootTest` + H2 |
 
-```bash
-docker compose down -v
-docker compose up -d
-```
-
-Or apply the migration manually:
-
-```bash
-docker exec -i gym-crm-mysql mysql -ugym_user -pgym_password gymdb < docker/mysql/init/03-migration-duration-minutes.sql
-```
+Docker MySQL is still used for local app runs (`mvn spring-boot:run`).
 
 ## Database
 

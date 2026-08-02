@@ -252,6 +252,20 @@ public final class TestDataFactory {
         return training;
     }
 
+    public static TrainingEntity createDefaultTraining(
+            TraineeEntity trainee,
+            TrainerEntity trainer,
+            TrainingTypeEntity trainingType) {
+        TrainingEntity training = new TrainingEntity();
+        training.setTrainee(trainee);
+        training.setTrainer(trainer);
+        training.setTrainingType(trainingType);
+        training.setTrainingName("Morning Yoga");
+        training.setTrainingDate(LocalDate.of(2024, 3, 1));
+        training.setDurationMinutes(60);
+        return training;
+    }
+
     public static TrainingEntity trainingWithId(long id, long traineeId, long trainerId) {
         TrainingEntity training = createDefaultTraining(traineeId, trainerId);
         training.setId(id);

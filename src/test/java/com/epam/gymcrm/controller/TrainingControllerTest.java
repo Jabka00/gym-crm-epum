@@ -4,20 +4,22 @@ import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.dto.request.AddTrainingRequest;
 import com.epam.gymcrm.dto.response.TrainingTypeResponse;
 import com.epam.gymcrm.exception.AccessDeniedException;
+import com.epam.gymcrm.exception.GlobalExceptionHandler;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.exception.TraineeNotFoundException;
 import com.epam.gymcrm.exception.TrainerNotFoundException;
 import com.epam.gymcrm.service.TrainingService;
 import com.epam.gymcrm.service.TrainingTypeService;
-import com.epam.gymcrm.support.MockMvcTestSupport;
+import com.epam.gymcrm.config.MethodValidationConfig;
 import com.epam.gymcrm.support.TestDataFactory;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
@@ -32,24 +34,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(MockitoExtension.class)
+@WebMvcTest(controllers = TrainingController.class)
+@Import({GlobalExceptionHandler.class, MethodValidationConfig.class})
+@ActiveProfiles("test")
 class TrainingControllerTest {
 
-    @Mock
-    private TrainingService trainingService;
-
-    @Mock
-    private TrainingTypeService trainingTypeService;
-
+    @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
-    @BeforeEach
-    void setUp() {
-        mockMvc = MockMvcTestSupport.standalone(
-                new TrainingController(trainingService, trainingTypeService));
-        objectMapper = MockMvcTestSupport.objectMapper();
-    }
+    @MockitoBean
+    private TrainingService trainingService;
+
+    @MockitoBean
+    private TrainingTypeService trainingTypeService;
 
 
     @Test
@@ -189,5 +189,21 @@ class TrainingControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(TestDataFactory.addTrainingRequest())))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void addTraining_returns400_whenAuthParamsMissing() throws Exception {
+        mockMvc.perform(post("/trainings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(TestDataFactory.addTrainingRequest())))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getTrainingTypes_returns400_whenPasswordBlank() throws Exception {
+        mockMvc.perform(get("/training-types")
+                        .param("reqUsername", "Alice.Walker")
+                        .param("password", " "))
+                .andExpect(status().isBadRequest());
     }
 }

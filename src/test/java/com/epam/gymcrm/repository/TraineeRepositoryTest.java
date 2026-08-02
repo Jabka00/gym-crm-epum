@@ -3,15 +3,19 @@ package com.epam.gymcrm.repository;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingEntity;
-import com.epam.gymcrm.support.MySqlIntegrationTest;
+import com.epam.gymcrm.entity.TrainingTypeEntity;
+import com.epam.gymcrm.model.TrainingType;
+import com.epam.gymcrm.support.RepositoryDataJpaTest;
+import com.epam.gymcrm.support.RepositoryFixtures;
 import com.epam.gymcrm.support.TestDataFactory;
 import org.hibernate.SessionFactory;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@MySqlIntegrationTest
+@RepositoryDataJpaTest
 class TraineeRepositoryTest {
 
     @Autowired
@@ -28,6 +32,13 @@ class TraineeRepositoryTest {
 
     @Autowired
     private SessionFactory sessionFactory;
+
+    private TrainingTypeEntity yoga;
+
+    @BeforeEach
+    void setUp() {
+        yoga = RepositoryFixtures.persistType(sessionFactory, TrainingType.YOGA);
+    }
 
     @Test
     void shouldSaveAndFindTraineeByUsername() {
@@ -70,13 +81,20 @@ class TraineeRepositoryTest {
     }
 
     @Test
-    void shouldFindSeedTraineeWithAssignedTrainers() {
+    void shouldFindTraineeWithAssignedTrainers() {
+        TrainerEntity trainer = RepositoryFixtures.persistTrainer(
+                trainerRepository, "John.Smith", "pass1234AB", yoga, true);
+        TraineeEntity trainee = RepositoryFixtures.persistTrainee(
+                traineeRepository, "Alice.Walker", "qW3eRt5yUi", true);
+        trainee.getTrainers().add(trainer);
+        traineeRepository.save(trainee);
+
         assertThat(traineeRepository.findByUsername("Alice.Walker"))
                 .get()
-                .satisfies(trainee -> {
-                    assertThat(trainee.getUser().getUsername()).isEqualTo("Alice.Walker");
-                    assertThat(trainee.getTrainers())
-                            .extracting(trainer -> trainer.getUser().getUsername())
+                .satisfies(found -> {
+                    assertThat(found.getUser().getUsername()).isEqualTo("Alice.Walker");
+                    assertThat(found.getTrainers())
+                            .extracting(assigned -> assigned.getUser().getUsername())
                             .contains("John.Smith");
                 });
     }
@@ -96,9 +114,11 @@ class TraineeRepositoryTest {
 
     @Test
     void shouldHardDeleteTraineeTrainingsAndUser() {
+        TrainerEntity trainer = RepositoryFixtures.persistTrainer(
+                trainerRepository, "John.Smith", "pass1234AB", yoga, true);
         TraineeEntity trainee = traineeRepository.save(TestDataFactory.trainee("Cascade.User"));
         TrainingEntity training = trainingRepository.save(
-                TestDataFactory.createDefaultTraining(trainee.getId(), 1L));
+                TestDataFactory.createDefaultTraining(trainee, trainer, yoga));
         Long trainingId = training.getId();
 
         sessionFactory.getCurrentSession().flush();
@@ -120,7 +140,8 @@ class TraineeRepositoryTest {
     @Test
     void shouldClearTrainerAssignmentsOnDeleteWithoutRemovingTrainer() {
         TraineeEntity trainee = traineeRepository.save(TestDataFactory.trainee("Linked.User"));
-        TrainerEntity trainer = trainerRepository.save(TestDataFactory.trainer("Linked.Trainer"));
+        TrainerEntity trainer = RepositoryFixtures.persistTrainer(
+                trainerRepository, "Linked.Trainer", "pass", yoga, true);
         trainee.getTrainers().add(trainer);
         traineeRepository.save(trainee);
 
@@ -144,7 +165,8 @@ class TraineeRepositoryTest {
     @Test
     void shouldPersistTrainerAssignments() {
         TraineeEntity trainee = traineeRepository.save(TestDataFactory.trainee("With.Trainer"));
-        TrainerEntity trainer = trainerRepository.save(TestDataFactory.trainer("Assigned.One"));
+        TrainerEntity trainer = RepositoryFixtures.persistTrainer(
+                trainerRepository, "Assigned.One", "pass", yoga, true);
         trainee.getTrainers().add(trainer);
         traineeRepository.save(trainee);
 

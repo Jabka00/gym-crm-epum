@@ -1,19 +1,21 @@
 package com.epam.gymcrm.controller;
 
+import com.epam.gymcrm.config.MethodValidationConfig;
 import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.dto.request.ChangePasswordRequest;
+import com.epam.gymcrm.exception.GlobalExceptionHandler;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.exception.UserNotFoundException;
 import com.epam.gymcrm.service.AuthenticationService;
 import com.epam.gymcrm.service.UserService;
-import com.epam.gymcrm.support.MockMvcTestSupport;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -25,25 +27,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(MockitoExtension.class)
+@WebMvcTest(controllers = AuthenticationController.class)
+@Import({GlobalExceptionHandler.class, MethodValidationConfig.class})
+@ActiveProfiles("test")
 class AuthenticationControllerTest {
 
-    @Mock
-    private AuthenticationService authenticationService;
-
-    @Mock
-    private UserService userService;
-
+    @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
-    @BeforeEach
-    void setUp() {
-        mockMvc = MockMvcTestSupport.standalone(
-                new AuthenticationController(authenticationService, userService));
-        objectMapper = MockMvcTestSupport.objectMapper();
-    }
+    @MockitoBean
+    private AuthenticationService authenticationService;
 
+    @MockitoBean
+    private UserService userService;
 
     @Test
     void login_returns200() throws Exception {
@@ -55,6 +54,20 @@ class AuthenticationControllerTest {
                 .andExpect(status().isOk());
 
         verify(authenticationService).authenticate(new Credentials("Alice.Walker", "secret1234"));
+    }
+
+    @Test
+    void login_returns400_whenUsernameMissing() throws Exception {
+        mockMvc.perform(get("/login").param("password", "secret1234"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void login_returns400_whenPasswordBlank() throws Exception {
+        mockMvc.perform(get("/login")
+                        .param("username", "Alice.Walker")
+                        .param("password", " "))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -73,7 +86,6 @@ class AuthenticationControllerTest {
         verify(userService).changePassword(request);
     }
 
-
     @Test
     void changePassword_returns400_whenBodyInvalid() throws Exception {
         mockMvc.perform(put("/login")
@@ -84,7 +96,6 @@ class AuthenticationControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Validation Failed"));
     }
-
 
     @Test
     void login_returns401_whenCredentialsInvalid() throws Exception {
@@ -112,7 +123,6 @@ class AuthenticationControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized());
     }
-
 
     @Test
     void changePassword_returns404_whenUserMissing() throws Exception {

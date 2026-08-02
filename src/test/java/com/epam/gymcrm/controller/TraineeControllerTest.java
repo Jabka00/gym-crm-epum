@@ -9,21 +9,23 @@ import com.epam.gymcrm.dto.response.TraineeProfileResponse;
 import com.epam.gymcrm.dto.response.TrainingShortDto;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.exception.AccessDeniedException;
+import com.epam.gymcrm.exception.GlobalExceptionHandler;
 import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.exception.TraineeNotFoundException;
 import com.epam.gymcrm.mapper.TraineeMapper;
 import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.service.TraineeService;
 import com.epam.gymcrm.service.TrainingService;
-import com.epam.gymcrm.support.MockMvcTestSupport;
+import com.epam.gymcrm.config.MethodValidationConfig;
 import com.epam.gymcrm.support.TestDataFactory;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
@@ -45,27 +47,25 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(MockitoExtension.class)
+@WebMvcTest(controllers = TraineeController.class)
+@Import({GlobalExceptionHandler.class, MethodValidationConfig.class})
+@ActiveProfiles("test")
 class TraineeControllerTest {
 
-    @Mock
-    private TraineeService traineeService;
-
-    @Mock
-    private TrainingService trainingService;
-
-    @Mock
-    private TraineeMapper traineeMapper;
-
+    @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
-    @BeforeEach
-    void setUp() {
-        mockMvc = MockMvcTestSupport.standalone(
-                new TraineeController(traineeService, trainingService, traineeMapper));
-        objectMapper = MockMvcTestSupport.objectMapper();
-    }
+    @MockitoBean
+    private TraineeService traineeService;
+
+    @MockitoBean
+    private TrainingService trainingService;
+
+    @MockitoBean
+    private TraineeMapper traineeMapper;
 
 
     @Test
@@ -389,5 +389,60 @@ class TraineeControllerTest {
                         .param("reqUsername", "Missing.User")
                         .param("password", "secret1234"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getProfile_returns400_whenAuthParamsMissing() throws Exception {
+        mockMvc.perform(get("/trainees/Alice.Walker"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateProfile_returns400_whenPasswordBlank() throws Exception {
+        mockMvc.perform(put("/trainees/Alice.Walker")
+                        .param("reqUsername", "Alice.Walker")
+                        .param("password", " ")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                TestDataFactory.updateTraineeProfileRequest())))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void delete_returns400_whenUsernameMissing() throws Exception {
+        mockMvc.perform(delete("/trainees")
+                        .param("reqUsername", "Alice.Walker")
+                        .param("password", "secret1234"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void unassignedTrainers_returns400_whenAuthParamsMissing() throws Exception {
+        mockMvc.perform(get("/trainees/Alice.Walker/unassigned-trainers"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateTrainers_returns400_whenAuthParamsMissing() throws Exception {
+        mockMvc.perform(put("/trainees/Alice.Walker/trainers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"trainers":["John.Smith"]}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getTrainings_returns400_whenPasswordBlank() throws Exception {
+        mockMvc.perform(get("/trainees/Alice.Walker/trainings")
+                        .param("reqUsername", "Alice.Walker")
+                        .param("password", ""))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void toggleActivation_returns400_whenAuthParamsMissing() throws Exception {
+        mockMvc.perform(patch("/trainees/Alice.Walker/activation"))
+                .andExpect(status().isBadRequest());
     }
 }

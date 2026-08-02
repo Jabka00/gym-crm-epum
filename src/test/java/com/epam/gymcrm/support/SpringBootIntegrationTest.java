@@ -1,6 +1,5 @@
 package com.epam.gymcrm.support;
 
-import com.epam.gymcrm.GymCrmApp;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,8 +11,8 @@ import java.lang.annotation.Target;
 
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(classes = GymCrmApp.class)
+@SpringBootTest
 @ActiveProfiles("test")
 @Transactional
-public @interface MySqlIntegrationTest {
+public @interface SpringBootIntegrationTest {
 }
