@@ -6,12 +6,14 @@ import com.epam.gymcrm.dto.response.ListResponse;
 import com.epam.gymcrm.dto.response.TrainingTypeResponse;
 import com.epam.gymcrm.service.TrainingService;
 import com.epam.gymcrm.service.TrainingTypeService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
+import com.epam.gymcrm.config.OpenApiConfig;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RequiredArgsConstructor
 @Tag(name = "Trainings")
+@SecurityRequirement(name = OpenApiConfig.BASIC_AUTH)
 public class TrainingController {
 
     private final TrainingService trainingService;
@@ -33,10 +36,10 @@ public class TrainingController {
     @PostMapping("/trainings")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Add training")
-    @ApiResponse(responseCode = "200", description = "Training created")
-    @ApiResponse(responseCode = "400", description = "Validation error")
-    @ApiResponse(responseCode = "401", description = "Unauthorized")
-    @ApiResponse(responseCode = "404", description = "Trainee or trainer not found")
+    @APIResponse(responseCode = "200", description = "Training created")
+    @APIResponse(responseCode = "400", description = "Validation error")
+    @APIResponse(responseCode = "401", description = "Unauthorized")
+    @APIResponse(responseCode = "404", description = "Trainee or trainer not found")
     public void addTraining(
             @RequestBody @Valid AddTrainingRequest request,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
@@ -47,8 +50,8 @@ public class TrainingController {
     @GetMapping("/training-types")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get all training types")
-    @ApiResponse(responseCode = "200", description = "Training types returned")
-    @ApiResponse(responseCode = "401", description = "Unauthorized")
+    @APIResponse(responseCode = "200", description = "Training types returned")
+    @APIResponse(responseCode = "401", description = "Unauthorized")
     public ListResponse<TrainingTypeResponse> getAllTrainingTypes(
             @RequestParam("reqUsername") @NotBlank String reqUsername,
             @RequestParam("password") @NotBlank String password) {

@@ -9,12 +9,15 @@ import com.epam.gymcrm.dto.response.TrainerProfileResponse;
 import com.epam.gymcrm.dto.response.TrainingShortDto;
 import com.epam.gymcrm.service.TrainerService;
 import com.epam.gymcrm.service.TrainingService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
+import com.epam.gymcrm.config.OpenApiConfig;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirements;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -36,6 +39,7 @@ import java.time.LocalDate;
 @Validated
 @RequiredArgsConstructor
 @Tag(name = "Trainers")
+@SecurityRequirement(name = OpenApiConfig.BASIC_AUTH)
 public class TrainerController {
 
     private final TrainerService trainerService;
@@ -43,10 +47,11 @@ public class TrainerController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @SecurityRequirements
     @Operation(summary = "Register new trainer")
-    @ApiResponse(responseCode = "201", description = "Trainer registered successfully")
-    @ApiResponse(responseCode = "400", description = "Validation error")
-    @ApiResponse(responseCode = "409", description = "User already registered as trainee")
+    @APIResponse(responseCode = "201", description = "Trainer registered successfully")
+    @APIResponse(responseCode = "400", description = "Validation error")
+    @APIResponse(responseCode = "409", description = "User already registered as trainee")
     public RegistrationResponse register(@RequestBody @Valid CreateTrainerRequest request) {
         return trainerService.createTrainer(request);
     }
@@ -54,9 +59,9 @@ public class TrainerController {
     @GetMapping("/{username}")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get trainer profile")
-    @ApiResponse(responseCode = "200", description = "Profile returned")
-    @ApiResponse(responseCode = "401", description = "Unauthorized")
-    @ApiResponse(responseCode = "404", description = "Trainer not found")
+    @APIResponse(responseCode = "200", description = "Profile returned")
+    @APIResponse(responseCode = "401", description = "Unauthorized")
+    @APIResponse(responseCode = "404", description = "Trainer not found")
     public TrainerProfileResponse getProfile(
             @PathVariable("username") String username,
             @RequestParam("reqUsername") @NotBlank String reqUsername,
@@ -67,10 +72,10 @@ public class TrainerController {
     @PutMapping("/{username}")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Update trainer profile")
-    @ApiResponse(responseCode = "200", description = "Profile updated")
-    @ApiResponse(responseCode = "400", description = "Validation error")
-    @ApiResponse(responseCode = "401", description = "Unauthorized")
-    @ApiResponse(responseCode = "404", description = "Trainer not found")
+    @APIResponse(responseCode = "200", description = "Profile updated")
+    @APIResponse(responseCode = "400", description = "Validation error")
+    @APIResponse(responseCode = "401", description = "Unauthorized")
+    @APIResponse(responseCode = "404", description = "Trainer not found")
     public TrainerProfileResponse update(
             @PathVariable("username") String username,
             @RequestBody @Valid UpdateTrainerProfileRequest request,
@@ -86,8 +91,8 @@ public class TrainerController {
     @GetMapping("/{username}/trainings")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get trainer trainings")
-    @ApiResponse(responseCode = "200", description = "Trainings returned")
-    @ApiResponse(responseCode = "401", description = "Unauthorized")
+    @APIResponse(responseCode = "200", description = "Trainings returned")
+    @APIResponse(responseCode = "401", description = "Unauthorized")
     public ListResponse<TrainingShortDto> getTrainings(
             @PathVariable("username") String username,
             @RequestParam(value = "periodFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodFrom,
@@ -107,8 +112,8 @@ public class TrainerController {
     @PatchMapping("/{username}/activation")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Toggle trainer activation")
-    @ApiResponse(responseCode = "200", description = "Activation toggled")
-    @ApiResponse(responseCode = "401", description = "Unauthorized")
+    @APIResponse(responseCode = "200", description = "Activation toggled")
+    @APIResponse(responseCode = "401", description = "Unauthorized")
     public void toggleActivation(
             @PathVariable("username") String username,
             @RequestParam("reqUsername") @NotBlank String reqUsername,

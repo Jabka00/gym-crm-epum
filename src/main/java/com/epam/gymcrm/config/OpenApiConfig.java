@@ -1,16 +1,9 @@
 package com.epam.gymcrm.config;
 
-import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.info.Info;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+public final class OpenApiConfig {
 
-@Configuration
-public class OpenApiConfig {
+    public static final String BASIC_AUTH = "basicAuth";
 
-    @Bean
-    public OpenAPI gymCrmOpenAPI() {
-        return new OpenAPI()
-                .info(new Info().title("GymCRM API").version("1.0"));
+    private OpenApiConfig() {
     }
 }

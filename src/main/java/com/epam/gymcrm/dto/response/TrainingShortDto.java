@@ -1,7 +1,7 @@
 package com.epam.gymcrm.dto.response;
 
 import com.epam.gymcrm.model.TrainingType;
-import io.swagger.v3.oas.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import java.time.LocalDate;
 
