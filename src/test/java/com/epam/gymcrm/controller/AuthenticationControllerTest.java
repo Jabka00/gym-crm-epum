@@ -98,6 +98,15 @@ class AuthenticationControllerTest {
     }
 
     @Test
+    void changePassword_returns400_whenMalformedJson() throws Exception {
+        mockMvc.perform(put("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{broken"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Malformed JSON request"));
+    }
+
+    @Test
     void login_returns401_whenCredentialsInvalid() throws Exception {
         doThrow(new InvalidCredentialsException())
                 .when(authenticationService)

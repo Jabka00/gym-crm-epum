@@ -51,7 +51,6 @@ class TrainingControllerTest {
     @MockitoBean
     private TrainingTypeService trainingTypeService;
 
-
     @Test
     void addTraining_returns200() throws Exception {
         AddTrainingRequest request = TestDataFactory.addTrainingRequest();
@@ -85,7 +84,6 @@ class TrainingControllerTest {
                 .andExpect(jsonPath("$.items[1].name").value("CROSSFIT"));
     }
 
-
     @Test
     void addTraining_returns400_whenBodyInvalid() throws Exception {
         mockMvc.perform(post("/trainings")
@@ -118,6 +116,35 @@ class TrainingControllerTest {
                 .andExpect(jsonPath("$.title").value("Validation Failed"));
     }
 
+    @Test
+    void addTraining_returns400_whenMalformedJson() throws Exception {
+        mockMvc.perform(post("/trainings")
+                        .param("reqUsername", "Alice.Walker")
+                        .param("password", "secret1234")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{broken"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Malformed JSON request"));
+    }
+
+    @Test
+    void addTraining_returns400_whenDurationTooShort() throws Exception {
+        mockMvc.perform(post("/trainings")
+                        .param("reqUsername", "Alice.Walker")
+                        .param("password", "secret1234")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "traineeUsername":"Alice.Walker",
+                                  "trainerUsername":"John.Smith",
+                                  "trainingName":"Morning Yoga",
+                                  "trainingDate":"2024-01-01",
+                                  "trainingDuration":5
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation Failed"));
+    }
 
     @Test
     void addTraining_returns401_whenCredentialsInvalid() throws Exception {
@@ -145,7 +172,6 @@ class TrainingControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
-
     @Test
     void addTraining_returns403_whenDifferentUser() throws Exception {
         doThrow(new AccessDeniedException())
@@ -160,7 +186,6 @@ class TrainingControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Forbidden"));
     }
-
 
     @Test
     void addTraining_returns404_whenTraineeMissing() throws Exception {

@@ -58,7 +58,6 @@ class TrainerControllerTest {
     @MockitoBean
     private TrainingService trainingService;
 
-
     @Test
     void register_returns201() throws Exception {
         CreateTrainerRequest request = TestDataFactory.createTrainerRequest(TrainingType.YOGA);
@@ -145,7 +144,6 @@ class TrainerControllerTest {
                 .andExpect(status().isOk());
     }
 
-
     @Test
     void register_returns400_whenSpecializationMissing() throws Exception {
         mockMvc.perform(post("/trainers")
@@ -154,6 +152,26 @@ class TrainerControllerTest {
                                 {"firstName":"John","lastName":"Smith"}
                                 """))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_returns400_whenMalformedJson() throws Exception {
+        mockMvc.perform(post("/trainers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Malformed JSON request"));
+    }
+
+    @Test
+    void register_returns400_whenNamesBlank() throws Exception {
+        mockMvc.perform(post("/trainers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"","lastName":"","specialization":"YOGA"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation Failed"));
     }
 
     @Test
@@ -219,7 +237,6 @@ class TrainerControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
-
     @Test
     void getProfile_returns403_whenDifferentUser() throws Exception {
         when(trainerService.getTrainerProfile(any(Credentials.class), eq("John.Smith")))
@@ -257,7 +274,6 @@ class TrainerControllerTest {
                         .param("password", "pass1234AB"))
                 .andExpect(status().isForbidden());
     }
-
 
     @Test
     void getProfile_returns404_whenMissing() throws Exception {

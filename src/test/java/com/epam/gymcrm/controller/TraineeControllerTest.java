@@ -67,7 +67,6 @@ class TraineeControllerTest {
     @MockitoBean
     private TraineeMapper traineeMapper;
 
-
     @Test
     void register_returns201() throws Exception {
         CreateTraineeRequest request = TestDataFactory.createTraineeRequest();
@@ -219,13 +218,32 @@ class TraineeControllerTest {
                 .andExpect(status().isOk());
     }
 
-
     @Test
     void register_returns400_whenBodyInvalid() throws Exception {
         mockMvc.perform(post("/trainees")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"firstName":"","lastName":""}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation Failed"));
+    }
+
+    @Test
+    void register_returns400_whenMalformedJson() throws Exception {
+        mockMvc.perform(post("/trainees")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Malformed JSON request"));
+    }
+
+    @Test
+    void register_returns400_whenDateOfBirthInFuture() throws Exception {
+        mockMvc.perform(post("/trainees")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Jane","lastName":"Doe","dateOfBirth":"2099-01-01"}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Validation Failed"));
@@ -273,7 +291,6 @@ class TraineeControllerTest {
                 .andExpect(jsonPath("$.detail").value("Unknown training type: swim"));
     }
 
-
     @Test
     void getProfile_returns401_whenCredentialsInvalid() throws Exception {
         when(traineeService.getTraineeProfile(any(Credentials.class), eq("Alice.Walker")))
@@ -310,7 +327,6 @@ class TraineeControllerTest {
                         .param("password", "wrong"))
                 .andExpect(status().isUnauthorized());
     }
-
 
     @Test
     void getProfile_returns403_whenDifferentUser() throws Exception {
@@ -350,7 +366,6 @@ class TraineeControllerTest {
                         .param("password", "secret1234"))
                 .andExpect(status().isForbidden());
     }
-
 
     @Test
     void getProfile_returns404_whenMissing() throws Exception {
