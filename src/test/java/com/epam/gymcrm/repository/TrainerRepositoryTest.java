@@ -2,9 +2,13 @@ package com.epam.gymcrm.repository;
 
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
+import com.epam.gymcrm.entity.TrainingTypeEntity;
 import com.epam.gymcrm.model.TrainingType;
-import com.epam.gymcrm.support.MySqlIntegrationTest;
+import com.epam.gymcrm.support.RepositoryDataJpaTest;
+import com.epam.gymcrm.support.RepositoryFixtures;
 import com.epam.gymcrm.support.TestDataFactory;
+import org.hibernate.SessionFactory;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -13,7 +17,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@MySqlIntegrationTest
+@RepositoryDataJpaTest
 class TrainerRepositoryTest {
 
     @Autowired
@@ -22,67 +26,65 @@ class TrainerRepositoryTest {
     @Autowired
     private TraineeRepository traineeRepository;
 
+    @Autowired
+    private SessionFactory sessionFactory;
+
+    private TrainingTypeEntity yoga;
+
+    @BeforeEach
+    void setUp() {
+        yoga = RepositoryFixtures.persistType(sessionFactory, TrainingType.YOGA);
+    }
+
     @Test
-    void shouldSaveAndFindTrainerById() {
+    void shouldSaveAndFindTrainerByUsername() {
         TrainerEntity input = TestDataFactory.trainer("Trainer.One");
+        input.setSpecialization(yoga);
 
         TrainerEntity saved = trainerRepository.save(input);
         TrainerEntity expected = TestDataFactory.trainer("Trainer.One");
         expected.setId(saved.getId());
         expected.getUser().setId(saved.getId());
+        expected.setSpecialization(yoga);
 
         assertThat(saved).usingRecursiveComparison()
-                .ignoringFields("trainees", "trainings")
+                .ignoringFields("trainees")
                 .isEqualTo(expected);
-        assertThat(trainerRepository.findById(saved.getId()))
+        assertThat(trainerRepository.findByUsername("Trainer.One"))
                 .get()
                 .usingRecursiveComparison()
-                .ignoringFields("trainees", "trainings")
+                .ignoringFields("trainees")
                 .isEqualTo(expected);
     }
 
     @Test
     void shouldOverwriteExistingTrainerOnSave() {
-        TrainerEntity saved = trainerRepository.save(TestDataFactory.trainer("Trainer.Two"));
+        TrainerEntity saved = RepositoryFixtures.persistTrainer(
+                trainerRepository, "Trainer.Two", "pass", yoga, true);
         saved.getUser().setFirstName("Jonathan");
 
         TrainerEntity updated = trainerRepository.save(saved);
         TrainerEntity expected = TestDataFactory.trainer("Trainer.Two");
         expected.setId(saved.getId());
         expected.getUser().setId(saved.getId());
+        expected.getUser().setPassword("pass");
         expected.getUser().setFirstName("Jonathan");
+        expected.setSpecialization(yoga);
 
         assertThat(updated).usingRecursiveComparison()
-                .ignoringFields("trainees", "trainings")
+                .ignoringFields("trainees")
                 .isEqualTo(expected);
-        assertThat(trainerRepository.findById(saved.getId()))
+        assertThat(trainerRepository.findByUsername("Trainer.Two"))
                 .get()
                 .usingRecursiveComparison()
-                .ignoringFields("trainees", "trainings")
+                .ignoringFields("trainees")
                 .isEqualTo(expected);
     }
 
     @Test
-    void shouldReturnEmptyWhenTrainerNotFound() {
-        assertThat(trainerRepository.findById(404L)).isEmpty();
-    }
+    void shouldFindTrainerByUsernameWithSpecialization() {
+        RepositoryFixtures.persistTrainer(trainerRepository, "John.Smith", "pass1234AB", yoga, true);
 
-    @Test
-    void shouldFindTrainerByUsername() {
-        TrainerEntity saved = trainerRepository.save(TestDataFactory.trainer("Find.ByUsername"));
-        TrainerEntity expected = TestDataFactory.trainer("Find.ByUsername");
-        expected.setId(saved.getId());
-        expected.getUser().setId(saved.getId());
-
-        assertThat(trainerRepository.findByUsername("Find.ByUsername"))
-                .get()
-                .usingRecursiveComparison()
-                .ignoringFields("trainees", "trainings")
-                .isEqualTo(expected);
-    }
-
-    @Test
-    void shouldFindSeedTrainerByUsernameWithSpecialization() {
         assertThat(trainerRepository.findByUsername("John.Smith"))
                 .get()
                 .satisfies(trainer -> {
@@ -108,8 +110,10 @@ class TrainerRepositoryTest {
 
     @Test
     void shouldFindTrainersByUsernames() {
-        TrainerEntity first = trainerRepository.save(TestDataFactory.trainer("Batch.One"));
-        TrainerEntity second = trainerRepository.save(TestDataFactory.trainer("Batch.Two"));
+        TrainerEntity first = RepositoryFixtures.persistTrainer(
+                trainerRepository, "Batch.One", "pass", yoga, true);
+        TrainerEntity second = RepositoryFixtures.persistTrainer(
+                trainerRepository, "Batch.Two", "pass", yoga, true);
 
         List<TrainerEntity> actual = trainerRepository.findByUsernames(Set.of("Batch.One", "Batch.Two"));
 
@@ -120,6 +124,8 @@ class TrainerRepositoryTest {
 
     @Test
     void shouldIgnoreMissingUsernamesWhenFindingByUsernames() {
+        RepositoryFixtures.persistTrainer(trainerRepository, "John.Smith", "pass", yoga, true);
+
         List<TrainerEntity> actual = trainerRepository.findByUsernames(
                 Set.of("John.Smith", "Missing.Trainer"));
 
@@ -130,7 +136,8 @@ class TrainerRepositoryTest {
 
     @Test
     void shouldFindTrainersNotAssignedToTrainee() {
-        TrainerEntity trainer = trainerRepository.save(TestDataFactory.trainer("Unassigned.Trainer"));
+        TrainerEntity trainer = RepositoryFixtures.persistTrainer(
+                trainerRepository, "Unassigned.Trainer", "pass", yoga, true);
 
         List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee("Nobody.Assigned");
 
@@ -141,16 +148,29 @@ class TrainerRepositoryTest {
 
     @Test
     void shouldExcludeAssignedTrainerFromNotAssignedList() {
+        TrainerEntity john = RepositoryFixtures.persistTrainer(
+                trainerRepository, "John.Smith", "pass", yoga, true);
+        TrainerEntity anna = RepositoryFixtures.persistTrainer(
+                trainerRepository, "Anna.Jones", "pass", yoga, true);
+        TraineeEntity alice = RepositoryFixtures.persistTrainee(
+                traineeRepository, "Alice.Walker", "pass", true);
+        alice.getTrainers().add(john);
+        traineeRepository.save(alice);
+
         List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee("Alice.Walker");
 
         assertThat(actual)
                 .extracting(trainer -> trainer.getUser().getUsername())
                 .doesNotContain("John.Smith")
                 .contains("Anna.Jones");
+        assertThat(anna.getId()).isNotNull();
     }
 
     @Test
     void shouldExcludeInactiveTrainerFromNotAssignedList() {
+        RepositoryFixtures.persistTrainer(trainerRepository, "Mike.Brown", "pass", yoga, false);
+        RepositoryFixtures.persistTrainee(traineeRepository, "Alice.Walker", "pass", true);
+
         List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee("Alice.Walker");
 
         assertThat(actual)
@@ -161,7 +181,8 @@ class TrainerRepositoryTest {
     @Test
     void shouldExcludeNewlyAssignedTrainerFromNotAssignedList() {
         TraineeEntity trainee = traineeRepository.save(TestDataFactory.trainee("Assign.Check"));
-        TrainerEntity trainer = trainerRepository.save(TestDataFactory.trainer("Soon.Assigned"));
+        TrainerEntity trainer = RepositoryFixtures.persistTrainer(
+                trainerRepository, "Soon.Assigned", "pass", yoga, true);
         trainee.getTrainers().add(trainer);
         traineeRepository.save(trainee);
 

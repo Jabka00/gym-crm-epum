@@ -10,6 +10,7 @@ public record ChangePasswordRequest(
         String username,
 
         @NotBlank(message = "Old password cannot be null or empty")
+        @ValidPassword
         String oldPassword,
 
         @NotBlank(message = "New password cannot be null or empty")

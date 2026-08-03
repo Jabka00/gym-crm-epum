@@ -1,8 +1,6 @@
 package com.epam.gymcrm.config;
 
-import com.zaxxer.hikari.HikariConfig;
-import com.zaxxer.hikari.HikariDataSource;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.orm.hibernate5.HibernateTransactionManager;
@@ -15,28 +13,26 @@ import java.util.Properties;
 
 @Configuration
 @EnableTransactionManagement
-@RequiredArgsConstructor
 public class HibernateConfig {
 
-    private final DatabaseConfigurationProperties databaseProperties;
-    private final HibernateConfigurationProperties hibernateProperties;
+    @Value("${spring.jpa.database-platform}")
+    private String dialect;
 
-    @Bean
-    public DataSource dataSource() {
-        HikariConfig config = new HikariConfig();
-        config.setJdbcUrl(databaseProperties.url());
-        config.setUsername(databaseProperties.username());
-        config.setPassword(databaseProperties.password());
-        config.setDriverClassName(databaseProperties.driver());
-        return new HikariDataSource(config);
-    }
+    @Value("${spring.jpa.show-sql:false}")
+    private boolean showSql;
+
+    @Value("${spring.jpa.properties.hibernate.format_sql:false}")
+    private boolean formatSql;
+
+    @Value("${spring.jpa.hibernate.ddl-auto}")
+    private String ddlAuto;
 
     @Bean
     public LocalSessionFactoryBean sessionFactory(DataSource dataSource) {
         LocalSessionFactoryBean sessionFactory = new LocalSessionFactoryBean();
         sessionFactory.setDataSource(dataSource);
         sessionFactory.setPackagesToScan("com.epam.gymcrm.entity");
-        sessionFactory.setHibernateProperties(toHibernateProperties());
+        sessionFactory.setHibernateProperties(hibernateProperties());
         return sessionFactory;
     }
 
@@ -47,12 +43,12 @@ public class HibernateConfig {
         return transactionManager;
     }
 
-    private Properties toHibernateProperties() {
+    private Properties hibernateProperties() {
         Properties properties = new Properties();
-        properties.put("hibernate.dialect", hibernateProperties.dialect());
-        properties.put("hibernate.show_sql", hibernateProperties.showSql());
-        properties.put("hibernate.format_sql", hibernateProperties.formatSql());
-        properties.put("hibernate.hbm2ddl.auto", hibernateProperties.hbm2ddlAuto());
+        properties.put("hibernate.dialect", dialect);
+        properties.put("hibernate.show_sql", showSql);
+        properties.put("hibernate.format_sql", formatSql);
+        properties.put("hibernate.hbm2ddl.auto", ddlAuto);
         return properties;
     }
 }

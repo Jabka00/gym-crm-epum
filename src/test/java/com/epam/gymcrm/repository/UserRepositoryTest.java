@@ -1,7 +1,7 @@
 package com.epam.gymcrm.repository;
 
 import com.epam.gymcrm.entity.UserEntity;
-import com.epam.gymcrm.support.MySqlIntegrationTest;
+import com.epam.gymcrm.support.RepositoryDataJpaTest;
 import com.epam.gymcrm.support.TestDataFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,14 +10,16 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@MySqlIntegrationTest
+@RepositoryDataJpaTest
 class UserRepositoryTest {
 
     @Autowired
     private UserRepository userRepository;
 
     @Test
-    void shouldFindSeedUserByUsername() {
+    void shouldFindUserByUsername() {
+        userRepository.save(TestDataFactory.user(null, "Alice", "Walker", "Alice.Walker", "pass", true));
+
         assertThat(userRepository.findByUsername("Alice.Walker"))
                 .get()
                 .extracting(UserEntity::getUsername, UserEntity::getFirstName, UserEntity::isActive)
@@ -31,9 +33,12 @@ class UserRepositoryTest {
 
     @Test
     void shouldFindUsernamesStartingWithPrefix() {
+        userRepository.save(TestDataFactory.user(null, "John", "Smith", "John.Smith", "pass", true));
+        userRepository.save(TestDataFactory.user(null, "John", "Smith", "John.Smith1", "pass", true));
+
         List<String> usernames = userRepository.findUsernamesStartingWith("John.Smith");
 
-        assertThat(usernames).contains("John.Smith");
+        assertThat(usernames).contains("John.Smith", "John.Smith1");
     }
 
     @Test
@@ -56,7 +61,8 @@ class UserRepositoryTest {
 
     @Test
     void shouldUpdateExistingUserOnSave() {
-        UserEntity existing = userRepository.findByUsername("Bob.Taylor").orElseThrow();
+        UserEntity existing = userRepository.save(
+                TestDataFactory.user(null, "Bob", "Taylor", "Bob.Taylor", "pass", true));
         existing.setFirstName("Robert");
 
         UserEntity updated = userRepository.save(existing);

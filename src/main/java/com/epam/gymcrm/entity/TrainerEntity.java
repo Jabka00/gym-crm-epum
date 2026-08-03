@@ -1,6 +1,5 @@
 package com.epam.gymcrm.entity;
 
-import com.epam.gymcrm.model.TrainingType;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -9,7 +8,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.EqualsAndHashCode;
@@ -42,7 +40,4 @@ public class TrainerEntity {
 
     @ManyToMany(mappedBy = "trainers", fetch = FetchType.LAZY)
     private Set<TraineeEntity> trainees = new HashSet<>();
-
-    @OneToMany(mappedBy = "trainer", fetch = FetchType.LAZY)
-    private Set<TrainingEntity> trainings = new HashSet<>();
 }

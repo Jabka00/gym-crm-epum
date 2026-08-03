@@ -1,5 +1,9 @@
 package com.epam.gymcrm.service;
 
+import com.epam.gymcrm.dto.Credentials;
+import com.epam.gymcrm.exception.AccessDeniedException;
+import com.epam.gymcrm.exception.InvalidCredentialsException;
+import com.epam.gymcrm.metrics.GymCrmMetrics;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Session;
@@ -10,33 +14,54 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AuthenticationService {
 
     private final SessionFactory sessionFactory;
+    private final GymCrmMetrics metrics;
 
-    public boolean matchesTraineeCredentials(String username, String password) {
-        boolean matched = matches(username, password, AuthenticationTarget.TRAINEE);
-        log.debug("Trainee credentials check: {}", matched ? "match" : "no match");
-        return matched;
+    @Transactional(readOnly = true)
+    public void authenticate(Credentials credentials) {
+        authenticateInternal(credentials, AuthenticationTarget.USER);
+        log.debug("User credentials check: match");
     }
 
-    public boolean matchesTrainerCredentials(String username, String password) {
-        boolean matched = matches(username, password, AuthenticationTarget.TRAINER);
-        log.debug("Trainer credentials check: {}", matched ? "match" : "no match");
-        return matched;
+    @Transactional(readOnly = true)
+    public void authenticateTrainee(Credentials credentials) {
+        authenticateInternal(credentials, AuthenticationTarget.TRAINEE);
+        log.debug("Trainee credentials check: match");
     }
 
-    private boolean matches(String username, String password, AuthenticationTarget target) {
-        if (username == null || username.isBlank() || password == null || password.isBlank()) {
-            return false;
+    @Transactional(readOnly = true)
+    public void authenticateTrainer(Credentials credentials) {
+        authenticateInternal(credentials, AuthenticationTarget.TRAINER);
+        log.debug("Trainer credentials check: match");
+    }
+
+    public void requireSameUser(Credentials auth, String username) {
+        if (!auth.username().equals(username)) {
+            throw new AccessDeniedException();
         }
+    }
+
+    private void authenticateInternal(Credentials credentials, AuthenticationTarget target) {
+        if (credentials == null
+                || credentials.username() == null || credentials.username().isBlank()
+                || credentials.password() == null || credentials.password().isBlank()) {
+            metrics.incrementLoginFailures();
+            throw new InvalidCredentialsException();
+        }
+
         Long count = getSession()
                 .createQuery(target.hql(), Long.class)
-                .setParameter("username", username)
-                .setParameter("password", password)
+                .setParameter("username", credentials.username())
+                .setParameter("password", credentials.password())
                 .getSingleResult();
-        return count > 0;
+
+        if (count == null || count == 0) {
+            log.debug("{} credentials check: no match", target);
+            metrics.incrementLoginFailures();
+            throw new InvalidCredentialsException();
+        }
     }
 
     private Session getSession() {
@@ -44,6 +69,8 @@ public class AuthenticationService {
     }
 
     private enum AuthenticationTarget {
+        USER("SELECT COUNT(u) FROM UserEntity u "
+                + "WHERE u.username = :username AND u.password = :password AND u.active = true"),
         TRAINEE("SELECT COUNT(e) FROM TraineeEntity e "
                 + "WHERE e.user.username = :username AND e.user.password = :password AND e.user.active = true"),
         TRAINER("SELECT COUNT(e) FROM TrainerEntity e "

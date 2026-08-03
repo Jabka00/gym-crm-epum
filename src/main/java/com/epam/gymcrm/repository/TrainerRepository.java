@@ -33,20 +33,11 @@ public class TrainerRepository {
     }
 
     @Transactional(readOnly = true)
-    public Optional<TrainerEntity> findById(Long id) {
-        return getSession()
-                .createQuery(
-                        "FROM TrainerEntity t LEFT JOIN FETCH t.specialization WHERE t.id = :id",
-                        TrainerEntity.class)
-                .setParameter("id", id)
-                .uniqueResultOptional();
-    }
-
-    @Transactional(readOnly = true)
     public Optional<TrainerEntity> findByUsername(String username) {
         return getSession()
                 .createQuery(
                         "FROM TrainerEntity t LEFT JOIN FETCH t.specialization "
+                                + "LEFT JOIN FETCH t.trainees "
                                 + "WHERE t.user.username = :username",
                         TrainerEntity.class)
                 .setParameter("username", username)
@@ -78,6 +69,15 @@ public class TrainerRepository {
                         TrainerEntity.class)
                 .setParameter("username", traineeUsername)
                 .getResultList();
+    }
+
+    @Transactional(readOnly = true)
+    public long countActive() {
+        return getSession()
+                .createQuery(
+                        "SELECT count(t) FROM TrainerEntity t WHERE t.user.active = true",
+                        Long.class)
+                .getSingleResult();
     }
 
     private Session getSession() {
