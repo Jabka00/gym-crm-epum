@@ -3,11 +3,13 @@ package com.epam.gymcrm.controller;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,14 +25,16 @@ class OpenApiDocsTest {
     @BeforeEach
     void setUp() {
         controller = new OpenApiDocsController(
-                new ByteArrayResource(SAMPLE_SCHEMA.getBytes()),
+                new ByteArrayResource(SAMPLE_SCHEMA.getBytes(StandardCharsets.UTF_8)),
+                new ClassPathResource("swagger-ui.html"),
                 "5.18.2"
         );
     }
 
     @Test
     void apiDocs_returnsPreGeneratedSchema() {
-        assertThat(controller.apiDocs()).isEqualTo(SAMPLE_SCHEMA);
+        assertThat(controller.apiDocs().getBody())
+                .isEqualTo(SAMPLE_SCHEMA.getBytes(StandardCharsets.UTF_8));
     }
 
     @Test
@@ -39,9 +43,12 @@ class OpenApiDocsTest {
 
         assertThat(html)
                 .contains("SwaggerUIBundle")
+                .contains("SwaggerUIStandalonePreset")
                 .contains("/v3/api-docs")
                 .contains("/webjars/swagger-ui/5.18.2/swagger-ui.css")
-                .contains("/webjars/swagger-ui/5.18.2/swagger-ui-bundle.js");
+                .contains("/webjars/swagger-ui/5.18.2/swagger-ui-bundle.js")
+                .contains("/webjars/swagger-ui/5.18.2/swagger-ui-standalone-preset.js")
+                .doesNotContain("{{swaggerUiVersion}}");
     }
 
     @Test
@@ -53,6 +60,7 @@ class OpenApiDocsTest {
                         throw new FileNotFoundException("missing");
                     }
                 },
+                new ClassPathResource("swagger-ui.html"),
                 "5.18.2"
         ))
                 .isInstanceOf(UncheckedIOException.class)

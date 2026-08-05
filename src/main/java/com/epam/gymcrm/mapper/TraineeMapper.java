@@ -1,8 +1,9 @@
 package com.epam.gymcrm.mapper;
 
-import com.epam.gymcrm.dto.request.CreateTraineeRequest;
-import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
-import com.epam.gymcrm.dto.response.TraineeProfileResponse;
+import com.epam.gymcrm.dto.TraineeProfile;
+import com.epam.gymcrm.dto.Trainer;
+import com.epam.gymcrm.dto.request.CreateTrainee;
+import com.epam.gymcrm.dto.request.UpdateTrainee;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.UserEntity;
 import com.epam.gymcrm.service.PasswordGenerator;
@@ -18,25 +19,25 @@ public class TraineeMapper {
     private final PasswordGenerator passwordGenerator;
     private final TrainerMapper trainerMapper;
 
-    public TraineeProfileResponse toProfile(TraineeEntity entity) {
+    public TraineeProfile toProfile(TraineeEntity entity) {
         UserEntity user = entity.getUser();
-        return new TraineeProfileResponse(
+        return new TraineeProfile(
                 user.getUsername(),
                 user.getFirstName(),
                 user.getLastName(),
                 entity.getDateOfBirth(),
                 entity.getAddress(),
                 user.isActive(),
-                entity.getTrainers().stream().map(trainerMapper::toShort).toList()
+                entity.getTrainers().stream().map(trainerMapper::toTrainer).toList()
         );
     }
 
-    public TraineeEntity toEntity(CreateTraineeRequest request) {
+    public TraineeEntity toEntity(CreateTrainee request) {
         UserEntity user = new UserEntity();
-        user.setFirstName(request.firstName());
-        user.setLastName(request.lastName());
+        user.setFirstName(request.user().firstName());
+        user.setLastName(request.user().lastName());
         user.setUsername(usernameGenerator.generateUniqueUsername(
-                request.firstName(), request.lastName()));
+                request.user().firstName(), request.user().lastName()));
         user.setPassword(passwordGenerator.generatePassword());
         user.setActive(true);
 
@@ -47,10 +48,10 @@ public class TraineeMapper {
         return entity;
     }
 
-    public void updateEntity(TraineeEntity existing, UpdateTraineeProfileRequest request) {
+    public void updateEntity(TraineeEntity existing, UpdateTrainee request) {
         UserEntity user = existing.getUser();
-        user.setFirstName(request.firstName());
-        user.setLastName(request.lastName());
+        user.setFirstName(request.user().firstName());
+        user.setLastName(request.user().lastName());
 
         existing.setDateOfBirth(request.dateOfBirth());
         existing.setAddress(request.address());

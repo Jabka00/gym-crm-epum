@@ -3,26 +3,22 @@ package com.epam.gymcrm.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
-import org.springframework.stereotype.Controller;
 
 @Configuration
-@ComponentScan(
-        basePackages = "com.epam.gymcrm",
-        excludeFilters = {
-                @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = {
-                        WebConfig.class,
-                        com.epam.gymcrm.exception.GlobalExceptionHandler.class
-                }),
-                @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = Controller.class),
-                @ComponentScan.Filter(type = FilterType.REGEX, pattern = "com\\.epam\\.gymcrm\\.controller\\..*")
-        }
-)
+@ComponentScan(basePackages = {
+        "com.epam.gymcrm.service",
+        "com.epam.gymcrm.repository",
+        "com.epam.gymcrm.mapper"
+})
 @PropertySource("classpath:application.properties")
-@Import({HibernateConfig.class, ValidationConfig.class})
+@Import({
+        HibernateConfig.class,
+        DatabaseConfigurationProperties.class,
+        HibernateConfigurationProperties.class
+})
 public class AppConfig {
 
     @Bean

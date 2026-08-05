@@ -1,18 +1,17 @@
 package com.epam.gymcrm.controller;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.request.CreateTraineeRequest;
-import com.epam.gymcrm.dto.request.TrainerListUpdateRequest;
-import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
-import com.epam.gymcrm.dto.response.RegistrationResponse;
-import com.epam.gymcrm.dto.response.TraineeProfileResponse;
-import com.epam.gymcrm.dto.response.TrainingShortDto;
+import com.epam.gymcrm.dto.request.CreateTrainee;
+import com.epam.gymcrm.dto.request.UpdateTraineeTrainers;
+import com.epam.gymcrm.dto.request.UpdateTrainee;
+import com.epam.gymcrm.dto.Registration;
+import com.epam.gymcrm.dto.TraineeProfile;
+import com.epam.gymcrm.dto.Training;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.exception.AccessDeniedException;
-import com.epam.gymcrm.exception.InvalidCredentialsException;
+import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.TraineeNotFoundException;
 import com.epam.gymcrm.mapper.TraineeMapper;
-import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.service.TraineeService;
 import com.epam.gymcrm.service.TrainingService;
 import com.epam.gymcrm.support.MockMvcTestSupport;
@@ -32,7 +31,6 @@ import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -70,9 +68,9 @@ class TraineeControllerTest {
 
     @Test
     void register_returns201() throws Exception {
-        CreateTraineeRequest request = TestDataFactory.createTraineeRequest();
-        when(traineeService.createTrainee(any(CreateTraineeRequest.class)))
-                .thenReturn(new RegistrationResponse("Jane.Doe", "Abc1234567"));
+        CreateTrainee request = TestDataFactory.createTraineeRequest();
+        when(traineeService.createTrainee(any(CreateTrainee.class)))
+                .thenReturn(new Registration("Jane.Doe", "Abc1234567"));
 
         mockMvc.perform(post("/trainees")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -84,10 +82,10 @@ class TraineeControllerTest {
 
     @Test
     void getProfile_returns200() throws Exception {
-        when(traineeService.getTraineeProfile(any(Credentials.class), eq("Alice.Walker")))
-                .thenReturn(TestDataFactory.traineeProfileResponse());
+        when(traineeService.getTraineeProfile(any(Credentials.class), eq(4L)))
+                .thenReturn(TestDataFactory.traineeProfile());
 
-        mockMvc.perform(get("/trainees/Alice.Walker")
+        mockMvc.perform(get("/trainees/4")
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
@@ -97,11 +95,11 @@ class TraineeControllerTest {
 
     @Test
     void updateProfile_returns200() throws Exception {
-        UpdateTraineeProfileRequest request = TestDataFactory.updateTraineeProfileRequest();
-        when(traineeService.updateTrainee(any(Credentials.class), eq("Alice.Walker"), any()))
-                .thenReturn(TestDataFactory.traineeProfileResponse());
+        UpdateTrainee request = TestDataFactory.updateTraineeProfileRequest();
+        when(traineeService.updateTrainee(any(Credentials.class), eq(4L), any()))
+                .thenReturn(TestDataFactory.traineeProfile());
 
-        mockMvc.perform(put("/trainees/Alice.Walker")
+        mockMvc.perform(put("/trainees/4")
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -127,93 +125,80 @@ class TraineeControllerTest {
 
     @Test
     void getUnassignedTrainers_returns200() throws Exception {
-        when(traineeService.getNotAssignedTrainers(any(Credentials.class), eq("Alice.Walker")))
-                .thenReturn(List.of(TestDataFactory.trainerShortDto("John.Smith")));
+        when(traineeService.getNotAssignedTrainers(any(Credentials.class), eq(4L)))
+                .thenReturn(List.of(TestDataFactory.sampleTrainer("John.Smith")));
 
-        mockMvc.perform(get("/trainees/Alice.Walker/unassigned-trainers")
+        mockMvc.perform(get("/trainees/4/unassigned-trainers")
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].username").value("John.Smith"));
+                .andExpect(jsonPath("$[0].username").value("John.Smith"));
     }
 
     @Test
     void updateTrainers_returns200() throws Exception {
-        TrainerListUpdateRequest request = new TrainerListUpdateRequest(List.of("John.Smith"));
+        UpdateTraineeTrainers request = new UpdateTraineeTrainers(List.of("John.Smith"));
         TraineeEntity updated = TestDataFactory.traineeWithId(1L, "Alice.Walker");
-        TraineeProfileResponse profile = new TraineeProfileResponse(
+        TraineeProfile profile = new TraineeProfile(
                 "Alice.Walker", "Alice", "Walker",
                 LocalDate.of(1995, 4, 12), "Kyiv", true,
-                List.of(TestDataFactory.trainerShortDto("John.Smith")));
+                List.of(TestDataFactory.sampleTrainer("John.Smith")));
         when(traineeService.updateTrainersList(
-                any(Credentials.class), eq("Alice.Walker"), eq(Set.of("John.Smith"))))
+                any(Credentials.class), eq(4L), eq(Set.of("John.Smith"))))
                 .thenReturn(updated);
         when(traineeMapper.toProfile(updated)).thenReturn(profile);
 
-        mockMvc.perform(put("/trainees/Alice.Walker/trainers")
+        mockMvc.perform(put("/trainees/4/trainers")
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].username").value("John.Smith"));
+                .andExpect(jsonPath("$[0].username").value("John.Smith"));
     }
 
     @Test
     void getTrainings_returns200_withFilters() throws Exception {
-        TrainingShortDto training = TestDataFactory.trainingShortDto();
-        when(trainingService.getTraineeTrainings(
-                any(Credentials.class), eq("Alice.Walker"),
-                eq(LocalDate.of(2024, 1, 1)), eq(LocalDate.of(2024, 12, 31)),
-                eq("John.Smith"), eq(TrainingType.YOGA)))
+        Training training = TestDataFactory.training();
+        when(trainingService.getTraineeTrainings(any(Credentials.class), eq(4L), any()))
                 .thenReturn(List.of(training));
 
-        mockMvc.perform(get("/trainees/Alice.Walker/trainings")
-                        .param("periodFrom", "2024-01-01")
-                        .param("periodTo", "2024-12-31")
-                        .param("trainerName", "John.Smith")
-                        .param("trainingType", "yoga")
+        mockMvc.perform(post("/trainees/4/trainings")
                         .param("reqUsername", "Alice.Walker")
-                        .param("password", "secret1234"))
+                        .param("password", "secret1234")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "periodFrom": "2024-01-01",
+                                  "periodTo": "2024-12-31",
+                                  "trainerName": "John.Smith",
+                                  "trainingType": "YOGA"
+                                }
+                                """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].trainingName").value("Morning Yoga"));
+                .andExpect(jsonPath("$[0].trainingName").value("Morning Yoga"));
     }
 
     @Test
     void getTrainings_returns200_withoutOptionalFilters() throws Exception {
-        when(trainingService.getTraineeTrainings(
-                any(Credentials.class), eq("Alice.Walker"),
-                isNull(), isNull(), isNull(), isNull()))
+        when(trainingService.getTraineeTrainings(any(Credentials.class), eq(4L), any()))
                 .thenReturn(List.of());
 
-        mockMvc.perform(get("/trainees/Alice.Walker/trainings")
+        mockMvc.perform(post("/trainees/4/trainings")
                         .param("reqUsername", "Alice.Walker")
-                        .param("password", "secret1234"))
+                        .param("password", "secret1234")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items").isArray());
+                .andExpect(jsonPath("$").isArray());
     }
 
     @Test
-    void getTrainings_returns200_whenTrainingTypeBlank() throws Exception {
-        when(trainingService.getTraineeTrainings(
-                any(Credentials.class), eq("Alice.Walker"),
-                isNull(), isNull(), isNull(), isNull()))
-                .thenReturn(List.of());
-
-        mockMvc.perform(get("/trainees/Alice.Walker/trainings")
-                        .param("trainingType", "   ")
-                        .param("reqUsername", "Alice.Walker")
-                        .param("password", "secret1234"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items").isArray());
-    }
-
-    @Test
-    void toggleActivation_returns200() throws Exception {
+    void changeActivationStatus_returns200() throws Exception {
         doNothing().when(traineeService)
-                .toggleActivation(any(Credentials.class), eq("Alice.Walker"));
+                .changeActivationStatus(any(Credentials.class), eq(4L));
 
-        mockMvc.perform(patch("/trainees/Alice.Walker/activation")
+        mockMvc.perform(patch("/trainees/4/activation")
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234"))
                 .andExpect(status().isOk());
@@ -225,7 +210,7 @@ class TraineeControllerTest {
         mockMvc.perform(post("/trainees")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"firstName":"","lastName":""}
+                                {"user":{"firstName":"","lastName":""}}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Validation Failed"));
@@ -233,19 +218,19 @@ class TraineeControllerTest {
 
     @Test
     void updateProfile_returns400_whenBodyInvalid() throws Exception {
-        mockMvc.perform(put("/trainees/Alice.Walker")
+        mockMvc.perform(put("/trainees/4")
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"firstName":"","lastName":""}
+                                {"user":{"firstName":"","lastName":""}}
                                 """))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void updateTrainers_returns400_whenListNull() throws Exception {
-        mockMvc.perform(put("/trainees/Alice.Walker/trainers")
+        mockMvc.perform(put("/trainees/4/trainers")
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -255,7 +240,7 @@ class TraineeControllerTest {
 
     @Test
     void updateTrainers_returns400_whenListEmpty() throws Exception {
-        mockMvc.perform(put("/trainees/Alice.Walker/trainers")
+        mockMvc.perform(put("/trainees/4/trainers")
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "secret1234")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -264,22 +249,32 @@ class TraineeControllerTest {
     }
 
     @Test
-    void getTrainings_returns400_whenTrainingTypeUnknown() throws Exception {
-        mockMvc.perform(get("/trainees/Alice.Walker/trainings")
-                        .param("trainingType", "swim")
+    void updateTrainers_returns400_whenTrainerUsernameBlank() throws Exception {
+        mockMvc.perform(put("/trainees/4/trainers")
                         .param("reqUsername", "Alice.Walker")
-                        .param("password", "secret1234"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Unknown training type: swim"));
+                        .param("password", "secret1234")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trainers\":[\"\"]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getTrainings_returns400_whenTrainingTypeUnknown() throws Exception {
+        mockMvc.perform(post("/trainees/4/trainings")
+                        .param("reqUsername", "Alice.Walker")
+                        .param("password", "secret1234")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trainingType\":\"swim\"}"))
+                .andExpect(status().isBadRequest());
     }
 
 
     @Test
     void getProfile_returns401_whenCredentialsInvalid() throws Exception {
-        when(traineeService.getTraineeProfile(any(Credentials.class), eq("Alice.Walker")))
-                .thenThrow(new InvalidCredentialsException());
+        when(traineeService.getTraineeProfile(any(Credentials.class), eq(4L)))
+                .thenThrow(new AuthenticationException("Invalid credentials"));
 
-        mockMvc.perform(get("/trainees/Alice.Walker")
+        mockMvc.perform(get("/trainees/4")
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "wrong"))
                 .andExpect(status().isUnauthorized())
@@ -288,7 +283,7 @@ class TraineeControllerTest {
 
     @Test
     void delete_returns401_whenCredentialsInvalid() throws Exception {
-        doThrow(new InvalidCredentialsException())
+        doThrow(new AuthenticationException("Invalid credentials"))
                 .when(traineeService)
                 .deleteTraineeByUsername(any(Credentials.class), eq("Alice.Walker"));
 
@@ -300,12 +295,12 @@ class TraineeControllerTest {
     }
 
     @Test
-    void toggleActivation_returns401_whenCredentialsInvalid() throws Exception {
-        doThrow(new InvalidCredentialsException())
+    void changeActivationStatus_returns401_whenCredentialsInvalid() throws Exception {
+        doThrow(new AuthenticationException("Invalid credentials"))
                 .when(traineeService)
-                .toggleActivation(any(Credentials.class), eq("Alice.Walker"));
+                .changeActivationStatus(any(Credentials.class), eq(4L));
 
-        mockMvc.perform(patch("/trainees/Alice.Walker/activation")
+        mockMvc.perform(patch("/trainees/4/activation")
                         .param("reqUsername", "Alice.Walker")
                         .param("password", "wrong"))
                 .andExpect(status().isUnauthorized());
@@ -314,10 +309,10 @@ class TraineeControllerTest {
 
     @Test
     void getProfile_returns403_whenDifferentUser() throws Exception {
-        when(traineeService.getTraineeProfile(any(Credentials.class), eq("Alice.Walker")))
+        when(traineeService.getTraineeProfile(any(Credentials.class), eq(4L)))
                 .thenThrow(new AccessDeniedException());
 
-        mockMvc.perform(get("/trainees/Alice.Walker")
+        mockMvc.perform(get("/trainees/4")
                         .param("reqUsername", "Other.User")
                         .param("password", "secret1234"))
                 .andExpect(status().isForbidden())
@@ -326,10 +321,10 @@ class TraineeControllerTest {
 
     @Test
     void updateProfile_returns403_whenDifferentUser() throws Exception {
-        when(traineeService.updateTrainee(any(Credentials.class), eq("Alice.Walker"), any()))
+        when(traineeService.updateTrainee(any(Credentials.class), eq(4L), any()))
                 .thenThrow(new AccessDeniedException());
 
-        mockMvc.perform(put("/trainees/Alice.Walker")
+        mockMvc.perform(put("/trainees/4")
                         .param("reqUsername", "Other.User")
                         .param("password", "secret1234")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -340,24 +335,24 @@ class TraineeControllerTest {
 
     @Test
     void getTrainings_returns403_whenDifferentUser() throws Exception {
-        when(trainingService.getTraineeTrainings(
-                any(Credentials.class), eq("Alice.Walker"),
-                isNull(), isNull(), isNull(), isNull()))
+        when(trainingService.getTraineeTrainings(any(Credentials.class), eq(4L), any()))
                 .thenThrow(new AccessDeniedException());
 
-        mockMvc.perform(get("/trainees/Alice.Walker/trainings")
+        mockMvc.perform(post("/trainees/4/trainings")
                         .param("reqUsername", "Other.User")
-                        .param("password", "secret1234"))
+                        .param("password", "secret1234")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isForbidden());
     }
 
 
     @Test
     void getProfile_returns404_whenMissing() throws Exception {
-        when(traineeService.getTraineeProfile(any(Credentials.class), eq("Missing.User")))
+        when(traineeService.getTraineeProfile(any(Credentials.class), eq(999L)))
                 .thenThrow(new TraineeNotFoundException());
 
-        mockMvc.perform(get("/trainees/Missing.User")
+        mockMvc.perform(get("/trainees/999")
                         .param("reqUsername", "Missing.User")
                         .param("password", "secret1234"))
                 .andExpect(status().isNotFound())
@@ -366,10 +361,10 @@ class TraineeControllerTest {
 
     @Test
     void updateProfile_returns404_whenMissing() throws Exception {
-        when(traineeService.updateTrainee(any(Credentials.class), eq("Missing.User"), any()))
+        when(traineeService.updateTrainee(any(Credentials.class), eq(999L), any()))
                 .thenThrow(new TraineeNotFoundException());
 
-        mockMvc.perform(put("/trainees/Missing.User")
+        mockMvc.perform(put("/trainees/999")
                         .param("reqUsername", "Missing.User")
                         .param("password", "secret1234")
                         .contentType(MediaType.APPLICATION_JSON)

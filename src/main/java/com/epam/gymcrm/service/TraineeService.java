@@ -1,18 +1,16 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.request.CreateTraineeRequest;
-import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
-import com.epam.gymcrm.dto.response.RegistrationResponse;
-import com.epam.gymcrm.dto.response.TraineeProfileResponse;
-import com.epam.gymcrm.dto.response.TrainerShortDto;
+import com.epam.gymcrm.dto.request.CreateTrainee;
+import com.epam.gymcrm.dto.request.UpdateTrainee;
+import com.epam.gymcrm.dto.Registration;
+import com.epam.gymcrm.dto.TraineeProfile;
+import com.epam.gymcrm.dto.Trainer;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
-import com.epam.gymcrm.exception.DualRoleException;
 import com.epam.gymcrm.exception.InvalidOperationException;
 import com.epam.gymcrm.exception.TraineeNotFoundException;
 import com.epam.gymcrm.exception.TrainerNotFoundException;
-import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TraineeMapper;
 import com.epam.gymcrm.mapper.TrainerMapper;
 import com.epam.gymcrm.repository.TraineeRepository;
@@ -38,29 +36,25 @@ public class TraineeService {
     private final AuthenticationService authenticationService;
 
     @Transactional
-    public RegistrationResponse createTrainee(CreateTraineeRequest request) {
+    public Registration createTrainee(CreateTrainee request) {
         TraineeEntity trainee = traineeMapper.toEntity(request);
         String username = trainee.getUser().getUsername();
         if (trainerRepository.findByUsername(username).isPresent()) {
-            throw new DualRoleException("trainer");
+            throw new InvalidOperationException("User is already registered as trainer");
         }
 
         TraineeEntity created = traineeRepository.save(trainee);
         log.info("Trainee profile created: id={}", created.getId());
-        return new RegistrationResponse(
+        return new Registration(
                 created.getUser().getUsername(),
                 created.getUser().getPassword()
         );
     }
 
     @Transactional
-    public TraineeProfileResponse updateTrainee(
-            Credentials auth, String username, UpdateTraineeProfileRequest request) {
-        authenticationService.authenticateTrainee(auth);
-        authenticationService.requireSameUser(auth, username);
-
-        TraineeEntity existing = traineeRepository.findByUsername(username)
-                .orElseThrow(TraineeNotFoundException::new);
+    public TraineeProfile updateTrainee(
+            Credentials auth, Long id, UpdateTrainee request) {
+        TraineeEntity existing = requireOwnedTrainee(auth, id);
 
         traineeMapper.updateEntity(existing, request);
         TraineeEntity updated = traineeRepository.save(existing);
@@ -70,8 +64,7 @@ public class TraineeService {
 
     @Transactional
     public void deleteTraineeByUsername(Credentials auth, String username) {
-        authenticationService.authenticateTrainee(auth);
-        authenticationService.requireSameUser(auth, username);
+        authenticationService.authenticateTrainee(auth, username);
 
         TraineeEntity trainee = traineeRepository.findByUsername(username)
                 .orElseThrow(TraineeNotFoundException::new);
@@ -81,37 +74,24 @@ public class TraineeService {
     }
 
     @Transactional(readOnly = true)
-    public TraineeProfileResponse getTraineeProfile(Credentials auth, String username) {
-        authenticationService.authenticateTrainee(auth);
-        authenticationService.requireSameUser(auth, username);
-
-        TraineeEntity trainee = traineeRepository.findByUsername(username)
-                .filter(t -> t.getUser().isActive())
-                .orElseThrow(() -> {
-                    log.warn("Trainee not found");
-                    return new TraineeNotFoundException();
-                });
+    public TraineeProfile getTraineeProfile(Credentials auth, Long id) {
+        TraineeEntity trainee = requireOwnedTrainee(auth, id);
+        if (!trainee.getUser().isActive()) {
+            log.warn("Trainee not found");
+            throw new TraineeNotFoundException();
+        }
         return traineeMapper.toProfile(trainee);
     }
 
     @Transactional
-    public void toggleActivation(Credentials auth, String username) {
-        authenticationService.authenticateTrainee(auth);
-        authenticationService.requireSameUser(auth, username);
-        userService.toggleActivation(username);
+    public void changeActivationStatus(Credentials auth, Long id) {
+        TraineeEntity trainee = requireOwnedTrainee(auth, id);
+        userService.changeActivationStatus(trainee.getUser().getUsername());
     }
 
     @Transactional
-    public TraineeEntity updateTrainersList(Credentials auth, String traineeUsername, Set<String> trainerUsernames) {
-        authenticationService.authenticateTrainee(auth);
-        authenticationService.requireSameUser(auth, traineeUsername);
-
-        if (trainerUsernames == null) {
-            throw new ValidationException("Trainer usernames set cannot be null");
-        }
-
-        TraineeEntity trainee = traineeRepository.findByUsername(traineeUsername)
-                .orElseThrow(TraineeNotFoundException::new);
+    public TraineeEntity updateTrainersList(Credentials auth, Long traineeId, Set<String> trainerUsernames) {
+        TraineeEntity trainee = requireOwnedTrainee(auth, traineeId);
 
         trainee.getTrainers().clear();
 
@@ -133,12 +113,21 @@ public class TraineeService {
     }
 
     @Transactional(readOnly = true)
-    public List<TrainerShortDto> getNotAssignedTrainers(Credentials auth, String traineeUsername) {
-        authenticationService.authenticateTrainee(auth);
-        authenticationService.requireSameUser(auth, traineeUsername);
+    public List<Trainer> getNotAssignedTrainers(Credentials auth, Long traineeId) {
+        requireOwnedTrainee(auth, traineeId);
 
-        return trainerRepository.findNotAssignedToTrainee(traineeUsername).stream()
-                .map(trainerMapper::toShort)
+        return trainerRepository.findNotAssignedToTrainee(traineeId).stream()
+                .map(trainerMapper::toTrainer)
                 .toList();
+    }
+
+    private TraineeEntity requireOwnedTrainee(Credentials auth, Long id) {
+        TraineeEntity trainee = traineeRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.warn("Trainee not found");
+                    return new TraineeNotFoundException();
+                });
+        authenticationService.authenticateTrainee(auth, trainee.getUser().getUsername());
+        return trainee;
     }
 }

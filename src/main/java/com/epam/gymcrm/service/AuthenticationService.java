@@ -2,7 +2,7 @@ package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
 import com.epam.gymcrm.exception.AccessDeniedException;
-import com.epam.gymcrm.exception.InvalidCredentialsException;
+import com.epam.gymcrm.exception.AuthenticationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Session;
@@ -24,18 +24,20 @@ public class AuthenticationService {
     }
 
     @Transactional(readOnly = true)
-    public void authenticateTrainee(Credentials credentials) {
+    public void authenticateTrainee(Credentials credentials, String username) {
         authenticateInternal(credentials, AuthenticationTarget.TRAINEE);
+        requireSameUser(credentials, username);
         log.debug("Trainee credentials check: match");
     }
 
     @Transactional(readOnly = true)
-    public void authenticateTrainer(Credentials credentials) {
+    public void authenticateTrainer(Credentials credentials, String username) {
         authenticateInternal(credentials, AuthenticationTarget.TRAINER);
+        requireSameUser(credentials, username);
         log.debug("Trainer credentials check: match");
     }
 
-    public void requireSameUser(Credentials auth, String username) {
+    private void requireSameUser(Credentials auth, String username) {
         if (!auth.username().equals(username)) {
             throw new AccessDeniedException();
         }
@@ -45,7 +47,7 @@ public class AuthenticationService {
         if (credentials == null
                 || credentials.username() == null || credentials.username().isBlank()
                 || credentials.password() == null || credentials.password().isBlank()) {
-            throw new InvalidCredentialsException();
+            throw new AuthenticationException("Invalid credentials");
         }
 
         Long count = getSession()
@@ -56,7 +58,7 @@ public class AuthenticationService {
 
         if (count == null || count == 0) {
             log.debug("{} credentials check: no match", target);
-            throw new InvalidCredentialsException();
+            throw new AuthenticationException("Invalid credentials");
         }
     }
 

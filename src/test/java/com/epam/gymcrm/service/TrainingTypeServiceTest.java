@@ -1,9 +1,7 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.response.TrainingTypeResponse;
-import com.epam.gymcrm.entity.TrainingTypeEntity;
-import com.epam.gymcrm.exception.InvalidCredentialsException;
+import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.model.TrainingType;
 import com.epam.gymcrm.repository.TrainingTypeRepository;
 import com.epam.gymcrm.support.TestDataFactory;
@@ -37,26 +35,24 @@ class TrainingTypeServiceTest {
     @Test
     void shouldReturnAllTrainingTypesAfterAuthentication() {
         Credentials auth = TestDataFactory.aliceCredentials();
-        TrainingTypeEntity yoga = TestDataFactory.yogaTypeEntity();
-        TrainingTypeEntity boxing = TestDataFactory.boxingTypeEntity();
         doNothing().when(authenticationService).authenticate(auth);
-        when(trainingTypeRepository.findAll()).thenReturn(List.of(yoga, boxing));
+        when(trainingTypeRepository.findAll()).thenReturn(List.of(
+                TestDataFactory.yogaTypeEntity(),
+                TestDataFactory.boxingTypeEntity()
+        ));
 
-        List<TrainingTypeResponse> actual = trainingTypeService.getAllTrainingTypes(auth);
+        List<TrainingType> actual = trainingTypeService.getAllTrainingTypes(auth);
 
-        assertThat(actual).containsExactly(
-                new TrainingTypeResponse(1L, TrainingType.YOGA.name()),
-                new TrainingTypeResponse(3L, TrainingType.BOXING.name())
-        );
+        assertThat(actual).containsExactly(TrainingType.YOGA, TrainingType.BOXING);
         verify(authenticationService).authenticate(auth);
     }
 
     @Test
     void shouldFailWhenCredentialsInvalid() {
         Credentials auth = new Credentials("Alice.Walker", "wrong");
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticate(auth);
+        doThrow(new AuthenticationException("Invalid credentials")).when(authenticationService).authenticate(auth);
 
         assertThatThrownBy(() -> trainingTypeService.getAllTrainingTypes(auth))
-                .isInstanceOf(InvalidCredentialsException.class);
+                .isInstanceOf(AuthenticationException.class);
     }
 }

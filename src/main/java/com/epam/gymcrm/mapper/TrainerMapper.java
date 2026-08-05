@@ -1,10 +1,10 @@
 package com.epam.gymcrm.mapper;
 
-import com.epam.gymcrm.dto.request.CreateTrainerRequest;
-import com.epam.gymcrm.dto.request.UpdateTrainerProfileRequest;
-import com.epam.gymcrm.dto.response.TraineeShortDto;
-import com.epam.gymcrm.dto.response.TrainerProfileResponse;
-import com.epam.gymcrm.dto.response.TrainerShortDto;
+import com.epam.gymcrm.dto.Trainee;
+import com.epam.gymcrm.dto.Trainer;
+import com.epam.gymcrm.dto.TrainerProfile;
+import com.epam.gymcrm.dto.request.CreateTrainer;
+import com.epam.gymcrm.dto.request.UpdateTrainer;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
 import com.epam.gymcrm.entity.UserEntity;
@@ -22,16 +22,16 @@ public class TrainerMapper {
     private final UsernameGenerator usernameGenerator;
     private final PasswordGenerator passwordGenerator;
 
-    public TrainerProfileResponse toProfile(TrainerEntity entity) {
+    public TrainerProfile toProfile(TrainerEntity entity) {
         UserEntity user = entity.getUser();
-        List<TraineeShortDto> trainees = entity.getTrainees().stream()
-                .map(trainee -> new TraineeShortDto(
+        List<Trainee> trainees = entity.getTrainees().stream()
+                .map(trainee -> new Trainee(
                         trainee.getUser().getUsername(),
                         trainee.getUser().getFirstName(),
                         trainee.getUser().getLastName()
                 ))
                 .toList();
-        return new TrainerProfileResponse(
+        return new TrainerProfile(
                 user.getUsername(),
                 user.getFirstName(),
                 user.getLastName(),
@@ -41,9 +41,9 @@ public class TrainerMapper {
         );
     }
 
-    public TrainerShortDto toShort(TrainerEntity entity) {
+    public Trainer toTrainer(TrainerEntity entity) {
         UserEntity user = entity.getUser();
-        return new TrainerShortDto(
+        return new Trainer(
                 user.getUsername(),
                 user.getFirstName(),
                 user.getLastName(),
@@ -51,12 +51,12 @@ public class TrainerMapper {
         );
     }
 
-    public TrainerEntity toEntity(CreateTrainerRequest request, TrainingTypeEntity specialization) {
+    public TrainerEntity toEntity(CreateTrainer request, TrainingTypeEntity specialization) {
         UserEntity user = new UserEntity();
-        user.setFirstName(request.firstName());
-        user.setLastName(request.lastName());
+        user.setFirstName(request.user().firstName());
+        user.setLastName(request.user().lastName());
         user.setUsername(usernameGenerator.generateUniqueUsername(
-                request.firstName(), request.lastName()));
+                request.user().firstName(), request.user().lastName()));
         user.setPassword(passwordGenerator.generatePassword());
         user.setActive(true);
 
@@ -66,9 +66,9 @@ public class TrainerMapper {
         return entity;
     }
 
-    public void updateEntity(TrainerEntity existing, UpdateTrainerProfileRequest request) {
+    public void updateEntity(TrainerEntity existing, UpdateTrainer request) {
         UserEntity user = existing.getUser();
-        user.setFirstName(request.firstName());
-        user.setLastName(request.lastName());
+        user.setFirstName(request.user().firstName());
+        user.setLastName(request.user().lastName());
     }
 }

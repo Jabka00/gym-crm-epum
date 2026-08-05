@@ -1,9 +1,8 @@
 package com.epam.gymcrm.service;
 
-import com.epam.gymcrm.dto.request.ChangePasswordRequest;
+import com.epam.gymcrm.dto.request.ChangePassword;
 import com.epam.gymcrm.entity.UserEntity;
 import com.epam.gymcrm.exception.UserNotFoundException;
-import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +17,7 @@ public class UserService {
     private final UserRepository userRepository;
 
     @Transactional
-    public void changePassword(ChangePasswordRequest request) {
+    public void changePassword(ChangePassword request) {
         UserEntity user = userRepository.findByUsername(request.username())
                 .orElseThrow(UserNotFoundException::new);
 
@@ -28,15 +27,11 @@ public class UserService {
     }
 
     @Transactional
-    public void toggleActivation(String username) {
-        if (username == null || username.isBlank()) {
-            throw new ValidationException("Username cannot be null or empty");
-        }
-
+    public void changeActivationStatus(String username) {
         UserEntity user = userRepository.findByUsername(username)
                 .orElseThrow(UserNotFoundException::new);
         user.setActive(!user.isActive());
         userRepository.save(user);
-        log.info("Toggled activation for user id={}, active={}", user.getId(), user.isActive());
+        log.info("Changed activation status for user id={}, active={}", user.getId(), user.isActive());
     }
 }

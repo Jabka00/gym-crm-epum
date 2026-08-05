@@ -3,6 +3,7 @@ package com.epam.gymcrm.controller;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -14,50 +15,42 @@ import java.nio.charset.StandardCharsets;
 @RestController
 public class OpenApiDocsController {
 
-    private final String openApiDocument;
-    private final String swaggerUiVersion;
+    private final byte[] openApiDocument;
+    private final String swaggerUiHtml;
 
     public OpenApiDocsController(
             @Value("classpath:openapi.json") Resource openApiResource,
+            @Value("classpath:swagger-ui.html") Resource swaggerUiResource,
             @Value("${openapi.swagger-ui.version}") String swaggerUiVersion) {
-        this.openApiDocument = readResource(openApiResource);
-        this.swaggerUiVersion = swaggerUiVersion;
+        this.openApiDocument = readBytes(openApiResource, "OpenAPI schema not found on classpath. Run 'mvn compile' to generate openapi.json");
+        this.swaggerUiHtml = readUtf8(swaggerUiResource, "Swagger UI template not found on classpath")
+                .replace("{{swaggerUiVersion}}", swaggerUiVersion);
     }
 
     @GetMapping(value = "/v3/api-docs", produces = MediaType.APPLICATION_JSON_VALUE)
-    public String apiDocs() {
-        return openApiDocument;
+    public ResponseEntity<byte[]> apiDocs() {
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(openApiDocument);
     }
 
-    @GetMapping(value = {"/swagger-ui.html", "/swagger-ui/index.html"}, produces = MediaType.TEXT_HTML_VALUE)
+    @GetMapping(
+            value = {"/swagger-ui.html", "/swagger-ui/index.html"},
+            produces = MediaType.TEXT_HTML_VALUE + ";charset=UTF-8"
+    )
     public String swaggerUi() {
-        return """
-                <!DOCTYPE html>
-                <html lang="en">
-                <head>
-                  <meta charset="UTF-8">
-                  <title>GymCRM API</title>
-                  <link rel="stylesheet" href="/webjars/swagger-ui/%s/swagger-ui.css">
-                </head>
-                <body>
-                  <div id="swagger-ui"></div>
-                  <script src="/webjars/swagger-ui/%s/swagger-ui-bundle.js"></script>
-                  <script>
-                    SwaggerUIBundle({ url: '/v3/api-docs', dom_id: '#swagger-ui' });
-                  </script>
-                </body>
-                </html>
-                """.formatted(swaggerUiVersion, swaggerUiVersion);
+        return swaggerUiHtml;
     }
 
-    private static String readResource(Resource resource) {
+    private static String readUtf8(Resource resource, String missingMessage) {
+        return new String(readBytes(resource, missingMessage), StandardCharsets.UTF_8);
+    }
+
+    private static byte[] readBytes(Resource resource, String missingMessage) {
         try (InputStream in = resource.getInputStream()) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return in.readAllBytes();
         } catch (IOException ex) {
-            throw new UncheckedIOException(
-                    "OpenAPI schema not found on classpath. Run 'mvn compile' to generate openapi.json",
-                    ex
-            );
+            throw new UncheckedIOException(missingMessage, ex);
         }
     }
 }

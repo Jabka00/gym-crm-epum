@@ -42,15 +42,15 @@ public class TrainingRepository {
     }
 
     @Transactional(readOnly = true)
-    public List<TrainingEntity> findByTraineeUsernameAndCriteria(
-            String traineeUsername,
+    public List<TrainingEntity> findByTraineeIdAndCriteria(
+            Long traineeId,
             LocalDate fromDate,
             LocalDate toDate,
             String trainerUsername,
             TrainingType trainingTypeName) {
 
         StringBuilder hql = new StringBuilder(
-                FETCH_TRAINING + " WHERE t.trainee.user.username = :traineeUsername");
+                FETCH_TRAINING + " WHERE t.trainee.id = :traineeId");
 
         if (fromDate != null) {
             hql.append(" AND t.trainingDate >= :fromDate");
@@ -67,7 +67,7 @@ public class TrainingRepository {
 
         var query = getSession()
                 .createQuery(hql.toString(), TrainingEntity.class)
-                .setParameter("traineeUsername", traineeUsername);
+                .setParameter("traineeId", traineeId);
 
         if (fromDate != null) {
             query.setParameter("fromDate", fromDate);
@@ -88,14 +88,14 @@ public class TrainingRepository {
     }
 
     @Transactional(readOnly = true)
-    public List<TrainingEntity> findByTrainerUsernameAndCriteria(
-            String trainerUsername,
+    public List<TrainingEntity> findByTrainerIdAndCriteria(
+            Long trainerId,
             LocalDate fromDate,
             LocalDate toDate,
             String traineeUsername) {
 
         StringBuilder hql = new StringBuilder(
-                FETCH_TRAINING + " WHERE t.trainer.user.username = :trainerUsername");
+                FETCH_TRAINING + " WHERE t.trainer.id = :trainerId");
 
         if (fromDate != null) {
             hql.append(" AND t.trainingDate >= :fromDate");
@@ -109,7 +109,7 @@ public class TrainingRepository {
 
         var query = getSession()
                 .createQuery(hql.toString(), TrainingEntity.class)
-                .setParameter("trainerUsername", trainerUsername);
+                .setParameter("trainerId", trainerId);
 
         if (fromDate != null) {
             query.setParameter("fromDate", fromDate);

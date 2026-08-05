@@ -1,6 +1,5 @@
 package com.epam.gymcrm.exception;
 
-import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
@@ -17,7 +16,6 @@ import org.springframework.web.context.request.ServletWebRequest;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -68,16 +66,6 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void shouldMapConstraintViolation() {
-        ProblemDetail problem = handler.handleConstraintViolation(
-                new ConstraintViolationException("reqUsername: must not be blank", Set.of()));
-
-        assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
-        assertThat(problem.getTitle()).isEqualTo("Bad Request");
-        assertThat(problem.getDetail()).isEqualTo("reqUsername: must not be blank");
-    }
-
-    @Test
     void shouldMapValidationException() {
         ProblemDetail problem = handler.handleValidation(new ValidationException("Invalid input"));
 
@@ -87,7 +75,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void shouldMapAuthenticationException() {
-        ProblemDetail problem = handler.handleAuthentication(new InvalidCredentialsException());
+        ProblemDetail problem = handler.handleAuthentication(new AuthenticationException("Invalid credentials"));
 
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
         assertThat(problem.getTitle()).isEqualTo("Unauthorized");
@@ -115,7 +103,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void shouldMapInvalidOperation() {
         ProblemDetail problem = handler.handleInvalidOperation(
-                new DualRoleException("trainer"));
+                new InvalidOperationException("User is already registered as trainer"));
 
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
         assertThat(problem.getTitle()).isEqualTo("Conflict");

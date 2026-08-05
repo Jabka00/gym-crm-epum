@@ -113,7 +113,7 @@ class TrainerRepositoryTest {
     void shouldFindTrainersNotAssignedToTrainee() {
         TrainerEntity trainer = trainerRepository.save(TestDataFactory.trainer("Unassigned.Trainer"));
 
-        List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee("Nobody.Assigned");
+        List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee(999L);
 
         assertThat(actual)
                 .extracting(TrainerEntity::getId)
@@ -122,7 +122,7 @@ class TrainerRepositoryTest {
 
     @Test
     void shouldExcludeAssignedTrainerFromNotAssignedList() {
-        List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee("Alice.Walker");
+        List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee(4L);
 
         assertThat(actual)
                 .extracting(trainer -> trainer.getUser().getUsername())
@@ -132,7 +132,7 @@ class TrainerRepositoryTest {
 
     @Test
     void shouldExcludeInactiveTrainerFromNotAssignedList() {
-        List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee("Alice.Walker");
+        List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee(4L);
 
         assertThat(actual)
                 .extracting(trainer -> trainer.getUser().getUsername())
@@ -146,7 +146,7 @@ class TrainerRepositoryTest {
         trainee.getTrainers().add(trainer);
         traineeRepository.save(trainee);
 
-        List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee("Assign.Check");
+        List<TrainerEntity> actual = trainerRepository.findNotAssignedToTrainee(trainee.getId());
 
         assertThat(actual)
                 .extracting(TrainerEntity::getId)

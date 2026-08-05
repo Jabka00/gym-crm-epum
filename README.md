@@ -12,8 +12,10 @@ Spring + Hibernate CRM for trainees, trainers, and training sessions.
 
 ```bash
 docker compose up -d
-mvn exec:java
+mvn cargo:run
 ```
+
+The app starts on port `8081` (configured via `cargo.servlet.port` in `pom.xml`).
 
 Stop database:
 

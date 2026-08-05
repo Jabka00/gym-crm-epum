@@ -1,7 +1,8 @@
 package com.epam.gymcrm.service;
 
+import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.exception.InvalidCredentialsException;
+import com.epam.gymcrm.exception.AccessDeniedException;
 import com.epam.gymcrm.support.MySqlIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,42 +19,49 @@ class AuthenticationServiceIntegrationTest {
     @Test
     void shouldMatchSeedTraineeCredentials() {
         assertThatCode(() -> authenticationService.authenticateTrainee(
-                new Credentials("Alice.Walker", "qW3eRt5yUi")))
+                new Credentials("Alice.Walker", "qW3eRt5yUi"), "Alice.Walker"))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void shouldMatchSeedTrainerCredentials() {
         assertThatCode(() -> authenticationService.authenticateTrainer(
-                new Credentials("John.Smith", "pass1234AB")))
+                new Credentials("John.Smith", "pass1234AB"), "John.Smith"))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void shouldRejectWrongPasswordForTrainee() {
         assertThatThrownBy(() -> authenticationService.authenticateTrainee(
-                new Credentials("Alice.Walker", "WrongPass1")))
-                .isInstanceOf(InvalidCredentialsException.class);
+                new Credentials("Alice.Walker", "WrongPass1"), "Alice.Walker"))
+                .isInstanceOf(AuthenticationException.class);
+    }
+
+    @Test
+    void shouldRejectTraineeAccessToAnotherUser() {
+        assertThatThrownBy(() -> authenticationService.authenticateTrainee(
+                new Credentials("Alice.Walker", "qW3eRt5yUi"), "Other.User"))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
     void shouldRejectTrainerCredentialsForTraineeAuthentication() {
         assertThatThrownBy(() -> authenticationService.authenticateTrainee(
-                new Credentials("John.Smith", "pass1234AB")))
-                .isInstanceOf(InvalidCredentialsException.class);
+                new Credentials("John.Smith", "pass1234AB"), "John.Smith"))
+                .isInstanceOf(AuthenticationException.class);
     }
 
     @Test
     void shouldRejectInactiveTraineeCredentials() {
         assertThatThrownBy(() -> authenticationService.authenticateTrainee(
-                new Credentials("Carol.White", "Hn2jKx9cVb")))
-                .isInstanceOf(InvalidCredentialsException.class);
+                new Credentials("Carol.White", "Hn2jKx9cVb"), "Carol.White"))
+                .isInstanceOf(AuthenticationException.class);
     }
 
     @Test
     void shouldRejectInactiveTrainerCredentials() {
         assertThatThrownBy(() -> authenticationService.authenticateTrainer(
-                new Credentials("Mike.Brown", "Tz7nVbCx4R")))
-                .isInstanceOf(InvalidCredentialsException.class);
+                new Credentials("Mike.Brown", "Tz7nVbCx4R"), "Mike.Brown"))
+                .isInstanceOf(AuthenticationException.class);
     }
 }

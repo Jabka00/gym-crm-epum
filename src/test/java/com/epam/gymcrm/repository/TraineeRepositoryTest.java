@@ -111,8 +111,8 @@ class TraineeRepositoryTest {
 
         assertThat(traineeRepository.findByUsername("Cascade.User")).isEmpty();
         assertThat(userRepository.findByUsername("Cascade.User")).isEmpty();
-        assertThat(trainingRepository.findByTraineeUsernameAndCriteria(
-                "Cascade.User", null, null, null, null)).isEmpty();
+        assertThat(trainingRepository.findByTraineeIdAndCriteria(
+                trainee.getId(), null, null, null, null)).isEmpty();
         assertThat(trainingId).isNotNull();
         assertThat(trainerRepository.findByUsername("John.Smith")).isPresent();
     }

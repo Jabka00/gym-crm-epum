@@ -1,17 +1,15 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.request.CreateTraineeRequest;
-import com.epam.gymcrm.dto.request.UpdateTraineeProfileRequest;
-import com.epam.gymcrm.dto.response.TraineeProfileResponse;
-import com.epam.gymcrm.dto.response.TrainerShortDto;
+import com.epam.gymcrm.dto.request.CreateTrainee;
+import com.epam.gymcrm.dto.request.UpdateTrainee;
+import com.epam.gymcrm.dto.TraineeProfile;
+import com.epam.gymcrm.dto.Trainer;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.exception.AuthenticationException;
 import com.epam.gymcrm.exception.EntityNotFoundException;
-import com.epam.gymcrm.exception.InvalidCredentialsException;
 import com.epam.gymcrm.exception.InvalidOperationException;
-import com.epam.gymcrm.exception.ValidationException;
 import com.epam.gymcrm.mapper.TraineeMapper;
 import com.epam.gymcrm.mapper.TrainerMapper;
 import com.epam.gymcrm.model.TrainingType;
@@ -74,7 +72,7 @@ class TraineeServiceTest {
 
     @Test
     void shouldCreateTrainee() {
-        CreateTraineeRequest request = TestDataFactory.createTraineeRequest();
+        CreateTrainee request = TestDataFactory.createTraineeRequest();
         TraineeEntity mappedEntity = TestDataFactory.createDefaultTrainee();
         TraineeEntity created = TestDataFactory.traineeWithId(1L, "Jane.Doe");
 
@@ -92,152 +90,161 @@ class TraineeServiceTest {
 
     @Test
     void shouldUpdateTrainee() {
-        UpdateTraineeProfileRequest request = new UpdateTraineeProfileRequest(
-                "Alice", "Walker", LocalDate.of(1995, 4, 12), "Odesa");
-        TraineeEntity existing = TestDataFactory.traineeWithId(1L, "Alice.Walker");
-        TraineeProfileResponse expected = new TraineeProfileResponse(
+        UpdateTrainee request = new UpdateTrainee(
+                new com.epam.gymcrm.dto.request.UserInfo("Alice", "Walker"),
+                LocalDate.of(1995, 4, 12), "Odesa");
+        TraineeEntity existing = TestDataFactory.traineeWithId(4L, "Alice.Walker");
+        TraineeProfile expected = new TraineeProfile(
                 "Alice.Walker", "Alice", "Walker", LocalDate.of(1995, 4, 12), "Odesa", true, List.of());
 
-        when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(existing));
+        when(traineeRepository.findById(4L)).thenReturn(Optional.of(existing));
         when(traineeRepository.save(existing)).thenReturn(existing);
         when(traineeMapper.toProfile(existing)).thenReturn(expected);
 
-        var actual = traineeService.updateTrainee(auth, "Alice.Walker", request);
+        var actual = traineeService.updateTrainee(auth, 4L, request);
 
         assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
-        verify(authenticationService, times(1)).requireSameUser(auth, "Alice.Walker");
-        verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
+        verify(traineeRepository, times(1)).findById(4L);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
         verify(traineeMapper, times(1)).updateEntity(existing, request);
         verify(traineeRepository, times(1)).save(existing);
     }
 
     @Test
     void shouldThrowWhenUpdatingMissingTrainee() {
-        UpdateTraineeProfileRequest request = TestDataFactory.updateTraineeProfileRequest();
-        when(traineeRepository.findByUsername("Missing.User")).thenReturn(Optional.empty());
+        UpdateTrainee request = TestDataFactory.updateTraineeProfileRequest();
+        when(traineeRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> traineeService.updateTrainee(auth, "Missing.User", request))
+        assertThatThrownBy(() -> traineeService.updateTrainee(auth, 999L, request))
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessageContaining("Trainee not found");
 
-        verify(traineeRepository, times(1)).findByUsername("Missing.User");
+        verify(traineeRepository, times(1)).findById(999L);
         verify(traineeRepository, never()).save(any());
     }
 
     @Test
     void shouldThrowWhenGettingInactiveTraineeProfile() {
-        TraineeEntity trainee = TestDataFactory.traineeWithId(2L, "Alice.Walker");
+        TraineeEntity trainee = TestDataFactory.traineeWithId(4L, "Alice.Walker");
         trainee.getUser().setActive(false);
-        when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(trainee));
+        when(traineeRepository.findById(4L)).thenReturn(Optional.of(trainee));
 
-        assertThatThrownBy(() -> traineeService.getTraineeProfile(auth, "Alice.Walker"))
+        assertThatThrownBy(() -> traineeService.getTraineeProfile(auth, 4L))
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessageContaining("Trainee not found");
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
-        verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
+        verify(traineeRepository, times(1)).findById(4L);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
     }
 
     @Test
     void shouldRejectUnauthenticatedTraineeProfileLookup() {
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        when(traineeRepository.findById(4L))
+                .thenReturn(Optional.of(TestDataFactory.traineeWithId(4L, "Alice.Walker")));
+        doThrow(new AuthenticationException("Invalid credentials")).when(authenticationService).authenticateTrainee(eq(auth), any());
 
-        assertThatThrownBy(() -> traineeService.getTraineeProfile(auth, "Alice.Walker"))
+        assertThatThrownBy(() -> traineeService.getTraineeProfile(auth, 4L))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
-        verify(traineeRepository, never()).findByUsername("Alice.Walker");
+        verify(traineeRepository, times(1)).findById(4L);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
     }
 
     @Test
     void shouldGetTraineeProfileWhenAuthenticated() {
-        TraineeEntity trainee = TestDataFactory.traineeWithId(1L, "Alice.Walker");
-        TraineeProfileResponse expected = TestDataFactory.traineeProfileResponse();
-        when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(trainee));
+        TraineeEntity trainee = TestDataFactory.traineeWithId(4L, "Alice.Walker");
+        TraineeProfile expected = TestDataFactory.traineeProfile();
+        when(traineeRepository.findById(4L)).thenReturn(Optional.of(trainee));
         when(traineeMapper.toProfile(trainee)).thenReturn(expected);
 
-        TraineeProfileResponse actual = traineeService.getTraineeProfile(auth, "Alice.Walker");
+        TraineeProfile actual = traineeService.getTraineeProfile(auth, 4L);
 
         assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
-        verify(authenticationService, times(1)).requireSameUser(auth, "Alice.Walker");
-        verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
+        verify(traineeRepository, times(1)).findById(4L);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
     }
 
     @Test
     void shouldRejectUnauthenticatedUpdateTrainee() {
-        UpdateTraineeProfileRequest request = TestDataFactory.updateTraineeProfileRequest();
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        UpdateTrainee request = TestDataFactory.updateTraineeProfileRequest();
+        when(traineeRepository.findById(4L))
+                .thenReturn(Optional.of(TestDataFactory.traineeWithId(4L, "Alice.Walker")));
+        doThrow(new AuthenticationException("Invalid credentials")).when(authenticationService).authenticateTrainee(eq(auth), any());
 
-        assertThatThrownBy(() -> traineeService.updateTrainee(auth, "Alice.Walker", request))
+        assertThatThrownBy(() -> traineeService.updateTrainee(auth, 4L, request))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
-        verify(traineeRepository, never()).findByUsername("Alice.Walker");
+        verify(traineeRepository, times(1)).findById(4L);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
         verify(traineeRepository, never()).save(any());
     }
 
     @Test
     void shouldRejectUnauthenticatedNotAssignedTrainersLookup() {
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        when(traineeRepository.findById(4L))
+                .thenReturn(Optional.of(TestDataFactory.traineeWithId(4L, "Alice.Walker")));
+        doThrow(new AuthenticationException("Invalid credentials")).when(authenticationService).authenticateTrainee(eq(auth), any());
 
-        assertThatThrownBy(() -> traineeService.getNotAssignedTrainers(auth, "Alice.Walker"))
+        assertThatThrownBy(() -> traineeService.getNotAssignedTrainers(auth, 4L))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
-        verify(trainerRepository, never()).findNotAssignedToTrainee("Alice.Walker");
+        verify(traineeRepository, times(1)).findById(4L);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
+        verify(trainerRepository, never()).findNotAssignedToTrainee(any());
     }
 
     @Test
     void shouldDeleteTraineeByUsername() {
-        TraineeEntity trainee = TestDataFactory.traineeWithId(1L, "Alice.Walker");
+        TraineeEntity trainee = TestDataFactory.traineeWithId(4L, "Alice.Walker");
         when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(trainee));
 
         traineeService.deleteTraineeByUsername(auth, "Alice.Walker");
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
         verify(traineeRepository, times(1)).findByUsername("Alice.Walker");
         verify(traineeRepository, times(1)).deleteByUsername("Alice.Walker");
     }
 
     @Test
     void shouldRejectUnauthenticatedTraineeDeletion() {
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        doThrow(new AuthenticationException("Invalid credentials")).when(authenticationService).authenticateTrainee(eq(auth), any());
 
         assertThatThrownBy(() -> traineeService.deleteTraineeByUsername(auth, "Alice.Walker"))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
         verify(traineeRepository, never()).deleteByUsername("Alice.Walker");
     }
 
     @Test
     void shouldGetNotAssignedTrainers() {
+        TraineeEntity trainee = TestDataFactory.traineeWithId(4L, "Alice.Walker");
         TrainerEntity trainer = TestDataFactory.trainerWithId(3L, "Anna.Jones");
-        TrainerShortDto trainerShort = new TrainerShortDto(
+        Trainer trainerShort = new Trainer(
                 "Anna.Jones", "John", "Smith", TrainingType.YOGA);
-        when(trainerRepository.findNotAssignedToTrainee("Alice.Walker")).thenReturn(List.of(trainer));
-        when(trainerMapper.toShort(trainer)).thenReturn(trainerShort);
+        when(traineeRepository.findById(4L)).thenReturn(Optional.of(trainee));
+        when(trainerRepository.findNotAssignedToTrainee(4L)).thenReturn(List.of(trainer));
+        when(trainerMapper.toTrainer(trainer)).thenReturn(trainerShort);
 
-        List<TrainerShortDto> actual = traineeService.getNotAssignedTrainers(auth, "Alice.Walker");
+        List<Trainer> actual = traineeService.getNotAssignedTrainers(auth, 4L);
 
         assertThat(actual).containsExactly(trainerShort);
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
-        verify(trainerRepository, times(1)).findNotAssignedToTrainee("Alice.Walker");
+        verify(traineeRepository, times(1)).findById(4L);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
+        verify(trainerRepository, times(1)).findNotAssignedToTrainee(4L);
     }
 
     @Test
     void shouldUpdateTrainersList() {
-        TraineeEntity trainee = TestDataFactory.traineeWithId(1L, "Alice.Walker");
-        TrainerEntity trainer = TestDataFactory.trainerWithId(2L, "John.Smith");
-        when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(trainee));
+        TraineeEntity trainee = TestDataFactory.traineeWithId(4L, "Alice.Walker");
+        TrainerEntity trainer = TestDataFactory.trainerWithId(1L, "John.Smith");
+        when(traineeRepository.findById(4L)).thenReturn(Optional.of(trainee));
         when(trainerRepository.findByUsernames(Set.of("John.Smith"))).thenReturn(List.of(trainer));
         when(traineeRepository.save(trainee)).thenReturn(trainee);
 
-        TraineeEntity actual = traineeService.updateTrainersList(auth, "Alice.Walker", Set.of("John.Smith"));
+        TraineeEntity actual = traineeService.updateTrainersList(auth, 4L, Set.of("John.Smith"));
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
         verify(traineeRepository, times(1)).save(trainee);
         assertThat(actual).isSameAs(trainee);
         assertThat(actual.getTrainers()).containsExactly(trainer);
@@ -245,13 +252,16 @@ class TraineeServiceTest {
 
     @Test
     void shouldRejectUnauthenticatedTrainersListUpdate() {
-        doThrow(new InvalidCredentialsException()).when(authenticationService).authenticateTrainee(auth);
+        when(traineeRepository.findById(4L))
+                .thenReturn(Optional.of(TestDataFactory.traineeWithId(4L, "Alice.Walker")));
+        doThrow(new AuthenticationException("Invalid credentials")).when(authenticationService).authenticateTrainee(eq(auth), any());
 
-        assertThatThrownBy(() -> traineeService.updateTrainersList(auth, "Alice.Walker", Set.of("John.Smith")))
+        assertThatThrownBy(() -> traineeService.updateTrainersList(auth, 4L, Set.of("John.Smith")))
                 .isInstanceOf(AuthenticationException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
-        verify(traineeRepository, never()).findByUsername("Alice.Walker");
+        verify(traineeRepository, times(1)).findById(4L);
+        verify(authenticationService, times(1)).authenticateTrainee(auth, "Alice.Walker");
+        verify(traineeRepository, never()).save(any());
     }
 
     @Test
@@ -267,49 +277,44 @@ class TraineeServiceTest {
 
     @Test
     void shouldThrowWhenUpdatingTrainersListForMissingTrainee() {
-        when(traineeRepository.findByUsername("Missing.User")).thenReturn(Optional.empty());
+        when(traineeRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> traineeService.updateTrainersList(auth, "Missing.User", Set.of("John.Smith")))
+        assertThatThrownBy(() -> traineeService.updateTrainersList(auth, 999L, Set.of("John.Smith")))
                 .isInstanceOf(EntityNotFoundException.class);
     }
 
     @Test
     void shouldThrowWhenTrainerMissingInUpdateTrainersList() {
-        TraineeEntity trainee = TestDataFactory.traineeWithId(1L, "Alice.Walker");
-        when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(trainee));
+        TraineeEntity trainee = TestDataFactory.traineeWithId(4L, "Alice.Walker");
+        when(traineeRepository.findById(4L)).thenReturn(Optional.of(trainee));
         when(trainerRepository.findByUsernames(Set.of("Missing.Trainer"))).thenReturn(List.of());
 
-        assertThatThrownBy(() -> traineeService.updateTrainersList(auth, "Alice.Walker", Set.of("Missing.Trainer")))
+        assertThatThrownBy(() -> traineeService.updateTrainersList(auth, 4L, Set.of("Missing.Trainer")))
                 .isInstanceOf(EntityNotFoundException.class);
     }
 
     @Test
     void shouldRejectInactiveTrainerInUpdateTrainersList() {
-        TraineeEntity trainee = TestDataFactory.traineeWithId(1L, "Alice.Walker");
-        TrainerEntity inactiveTrainer = TestDataFactory.trainerWithId(2L, "John.Smith");
+        TraineeEntity trainee = TestDataFactory.traineeWithId(4L, "Alice.Walker");
+        TrainerEntity inactiveTrainer = TestDataFactory.trainerWithId(1L, "John.Smith");
         inactiveTrainer.getUser().setActive(false);
-        when(traineeRepository.findByUsername("Alice.Walker")).thenReturn(Optional.of(trainee));
+        when(traineeRepository.findById(4L)).thenReturn(Optional.of(trainee));
         when(trainerRepository.findByUsernames(Set.of("John.Smith"))).thenReturn(List.of(inactiveTrainer));
 
-        assertThatThrownBy(() -> traineeService.updateTrainersList(auth, "Alice.Walker", Set.of("John.Smith")))
+        assertThatThrownBy(() -> traineeService.updateTrainersList(auth, 4L, Set.of("John.Smith")))
                 .isInstanceOf(InvalidOperationException.class)
                 .hasMessageContaining("inactive");
     }
 
     @Test
-    void shouldRejectNullTrainerSetInUpdateTrainersList() {
-        assertThatThrownBy(() -> traineeService.updateTrainersList(auth, "Alice.Walker", null))
-                .isInstanceOf(ValidationException.class);
-    }
+    void shouldThrowWhenTraineeNotFoundById() {
+        when(traineeRepository.findById(999L)).thenReturn(Optional.empty());
 
-    @Test
-    void shouldThrowWhenTraineeNotFoundByUsername() {
-        when(traineeRepository.findByUsername("Missing.User")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> traineeService.getTraineeProfile(auth, "Missing.User"))
+        assertThatThrownBy(() -> traineeService.getTraineeProfile(auth, 999L))
                 .isInstanceOf(EntityNotFoundException.class);
 
-        verify(authenticationService, times(1)).authenticateTrainee(auth);
+        verify(traineeRepository, times(1)).findById(999L);
+        verify(authenticationService, never()).authenticateTrainee(any(), any());
     }
 
     @Test
@@ -324,7 +329,7 @@ class TraineeServiceTest {
         entity.setDateOfBirth(LocalDate.of(1998, 5, 20));
         entity.setAddress("Kyiv");
 
-        TraineeProfileResponse actual = mapper.toProfile(entity);
+        TraineeProfile actual = mapper.toProfile(entity);
 
         assertThat(actual.username()).isEqualTo("Jane.Doe");
         assertThat(actual.firstName()).isEqualTo("Jane");
@@ -336,12 +341,15 @@ class TraineeServiceTest {
     }
 
     @Test
-    void shouldToggleActivation() {
-        traineeService.toggleActivation(auth, "Alice.Walker");
+    void shouldChangeActivationStatus() {
+        TraineeEntity trainee = TestDataFactory.traineeWithId(4L, "Alice.Walker");
+        when(traineeRepository.findById(4L)).thenReturn(Optional.of(trainee));
 
-        verify(authenticationService).authenticateTrainee(auth);
-        verify(authenticationService).requireSameUser(auth, "Alice.Walker");
-        verify(userService).toggleActivation("Alice.Walker");
+        traineeService.changeActivationStatus(auth, 4L);
+
+        verify(authenticationService).authenticateTrainee(auth, "Alice.Walker");
+        verify(traineeRepository).findById(4L);
+        verify(userService).changeActivationStatus("Alice.Walker");
     }
 
     @Test
@@ -352,7 +360,7 @@ class TraineeServiceTest {
         when(passwordGenerator.generatePassword()).thenReturn("Pass1234");
         TraineeMapper mapper = new TraineeMapper(usernameGenerator, passwordGenerator,
                 org.mockito.Mockito.mock(TrainerMapper.class));
-        CreateTraineeRequest request = TestDataFactory.createTraineeRequest("Jane", "Doe");
+        CreateTrainee request = TestDataFactory.createTraineeRequest("Jane", "Doe");
 
         TraineeEntity actual = mapper.toEntity(request);
 
@@ -374,8 +382,9 @@ class TraineeServiceTest {
         TraineeEntity existing = TestDataFactory.traineeWithId(3L, "Jane.Doe");
         existing.getUser().setPassword("storedPass");
         existing.getUser().setActive(false);
-        UpdateTraineeProfileRequest request = new UpdateTraineeProfileRequest(
-                "Jane", "Updated", LocalDate.of(1990, 1, 1), "Lviv");
+        UpdateTrainee request = new UpdateTrainee(
+                new com.epam.gymcrm.dto.request.UserInfo("Jane", "Updated"),
+                LocalDate.of(1990, 1, 1), "Lviv");
 
         mapper.updateEntity(existing, request);
 
