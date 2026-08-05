@@ -29,8 +29,8 @@ class TrainingRepositoryTest {
         TrainingEntity saved = trainingRepository.save(input);
 
         assertThat(saved.getId()).isNotNull();
-        assertThat(trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", null, null, null, null))
+        assertThat(trainingRepository.findByTraineeIdAndCriteria(
+                4L, null, null, null, null))
                 .extracting(TrainingEntity::getId)
                 .contains(saved.getId());
     }
@@ -47,8 +47,8 @@ class TrainingRepositoryTest {
         sessionFactory.getCurrentSession().clear();
 
         assertThat(updated.getTrainingName()).isEqualTo("Evening Yoga");
-        assertThat(trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", null, null, null, null))
+        assertThat(trainingRepository.findByTraineeIdAndCriteria(
+                4L, null, null, null, null))
                 .filteredOn(training -> training.getId().equals(saved.getId()))
                 .singleElement()
                 .satisfies(training -> {
@@ -61,8 +61,8 @@ class TrainingRepositoryTest {
     void shouldLoadAssociationsWhenFetchingTraineeTrainings() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        TrainingEntity actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                        "Alice.Walker", null, null, null, null)
+        TrainingEntity actual = trainingRepository.findByTraineeIdAndCriteria(
+                        4L, null, null, null, null)
                 .stream()
                 .filter(training -> training.getId().equals(saved.getId()))
                 .findFirst()
@@ -79,8 +79,8 @@ class TrainingRepositoryTest {
     void shouldFindTraineeTrainingsWithoutOptionalFilters() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", null, null, null, null);
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L, null, null, null, null);
 
         assertThat(actual)
                 .extracting(TrainingEntity::getId)
@@ -91,8 +91,8 @@ class TrainingRepositoryTest {
     void shouldFindTraineeTrainingsWithAllFilters() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker",
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L,
                 LocalDate.of(2024, 1, 1),
                 LocalDate.of(2024, 12, 31),
                 "John.Smith",
@@ -107,8 +107,8 @@ class TrainingRepositoryTest {
     void shouldIgnoreBlankTrainerUsernameFilterForTraineeTrainings() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", null, null, "   ", null);
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L, null, null, "   ", null);
 
         assertThat(actual)
                 .extracting(TrainingEntity::getId)
@@ -119,8 +119,8 @@ class TrainingRepositoryTest {
     void shouldFilterTraineeTrainingsByFromDateOnly() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", LocalDate.of(2024, 3, 1), null, null, null);
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L, LocalDate.of(2024, 3, 1), null, null, null);
 
         assertThat(actual).extracting(TrainingEntity::getId).contains(saved.getId());
     }
@@ -129,8 +129,8 @@ class TrainingRepositoryTest {
     void shouldFilterTraineeTrainingsByToDateOnly() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", null, LocalDate.of(2024, 3, 1), null, null);
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L, null, LocalDate.of(2024, 3, 1), null, null);
 
         assertThat(actual).extracting(TrainingEntity::getId).contains(saved.getId());
     }
@@ -139,8 +139,8 @@ class TrainingRepositoryTest {
     void shouldReturnEmptyTraineeTrainingsWhenOutOfDateRange() {
         trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker",
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L,
                 LocalDate.of(2025, 1, 1),
                 LocalDate.of(2025, 12, 31),
                 null,
@@ -153,8 +153,8 @@ class TrainingRepositoryTest {
     void shouldReturnEmptyTraineeTrainingsWhenTrainerFilterDoesNotMatch() {
         trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", null, null, "Anna.Jones", null);
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L, null, null, "Anna.Jones", null);
 
         assertThat(actual).isEmpty();
     }
@@ -163,8 +163,8 @@ class TrainingRepositoryTest {
     void shouldReturnEmptyTraineeTrainingsWhenTypeFilterDoesNotMatch() {
         trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", null, null, "John.Smith", TrainingType.PILATES);
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L, null, null, "John.Smith", TrainingType.PILATES);
 
         assertThat(actual).isEmpty();
     }
@@ -173,8 +173,8 @@ class TrainingRepositoryTest {
     void shouldFindTrainerTrainingsWithoutOptionalFilters() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTrainerUsernameAndCriteria(
-                "John.Smith", null, null, null);
+        List<TrainingEntity> actual = trainingRepository.findByTrainerIdAndCriteria(
+                1L, null, null, null);
 
         assertThat(actual)
                 .extracting(TrainingEntity::getId)
@@ -185,8 +185,8 @@ class TrainingRepositoryTest {
     void shouldFindTrainerTrainingsWithAllFilters() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTrainerUsernameAndCriteria(
-                "John.Smith",
+        List<TrainingEntity> actual = trainingRepository.findByTrainerIdAndCriteria(
+                1L,
                 LocalDate.of(2024, 1, 1),
                 LocalDate.of(2024, 12, 31),
                 "Alice.Walker");
@@ -200,8 +200,8 @@ class TrainingRepositoryTest {
     void shouldIgnoreBlankTraineeUsernameFilterForTrainerTrainings() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTrainerUsernameAndCriteria(
-                "John.Smith", null, null, " ");
+        List<TrainingEntity> actual = trainingRepository.findByTrainerIdAndCriteria(
+                1L, null, null, " ");
 
         assertThat(actual)
                 .extracting(TrainingEntity::getId)
@@ -212,8 +212,8 @@ class TrainingRepositoryTest {
     void shouldReturnEmptyTrainerTrainingsWhenTraineeFilterDoesNotMatch() {
         trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTrainerUsernameAndCriteria(
-                "John.Smith",
+        List<TrainingEntity> actual = trainingRepository.findByTrainerIdAndCriteria(
+                1L,
                 null,
                 null,
                 "Nonexistent.User");
@@ -225,8 +225,8 @@ class TrainingRepositoryTest {
     void shouldFilterTraineeTrainingsByTrainerUsernameOnly() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", null, null, "John.Smith", null);
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L, null, null, "John.Smith", null);
 
         assertThat(actual).extracting(TrainingEntity::getId).contains(saved.getId());
     }
@@ -235,8 +235,8 @@ class TrainingRepositoryTest {
     void shouldFilterTraineeTrainingsByTrainingTypeOnly() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", null, null, null, TrainingType.YOGA);
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L, null, null, null, TrainingType.YOGA);
 
         assertThat(actual).extracting(TrainingEntity::getId).contains(saved.getId());
     }
@@ -245,16 +245,16 @@ class TrainingRepositoryTest {
     void shouldFilterTrainerTrainingsByTraineeUsernameOnly() {
         TrainingEntity saved = trainingRepository.save(TestDataFactory.createDefaultTraining(4L, 1L));
 
-        List<TrainingEntity> actual = trainingRepository.findByTrainerUsernameAndCriteria(
-                "John.Smith", null, null, "Alice.Walker");
+        List<TrainingEntity> actual = trainingRepository.findByTrainerIdAndCriteria(
+                1L, null, null, "Alice.Walker");
 
         assertThat(actual).extracting(TrainingEntity::getId).contains(saved.getId());
     }
 
     @Test
     void shouldFindSeedTrainingsForTrainee() {
-        List<TrainingEntity> actual = trainingRepository.findByTraineeUsernameAndCriteria(
-                "Alice.Walker", null, null, null, null);
+        List<TrainingEntity> actual = trainingRepository.findByTraineeIdAndCriteria(
+                4L, null, null, null, null);
 
         assertThat(actual)
                 .extracting(TrainingEntity::getTrainingName)

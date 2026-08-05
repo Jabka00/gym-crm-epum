@@ -36,7 +36,9 @@ public class TrainerRepository {
     public Optional<TrainerEntity> findById(Long id) {
         return getSession()
                 .createQuery(
-                        "FROM TrainerEntity t LEFT JOIN FETCH t.specialization WHERE t.id = :id",
+                        "FROM TrainerEntity t LEFT JOIN FETCH t.specialization "
+                                + "LEFT JOIN FETCH t.trainees "
+                                + "WHERE t.id = :id",
                         TrainerEntity.class)
                 .setParameter("id", id)
                 .uniqueResultOptional();
@@ -47,6 +49,7 @@ public class TrainerRepository {
         return getSession()
                 .createQuery(
                         "FROM TrainerEntity t LEFT JOIN FETCH t.specialization "
+                                + "LEFT JOIN FETCH t.trainees "
                                 + "WHERE t.user.username = :username",
                         TrainerEntity.class)
                 .setParameter("username", username)
@@ -68,15 +71,15 @@ public class TrainerRepository {
     }
 
     @Transactional(readOnly = true)
-    public List<TrainerEntity> findNotAssignedToTrainee(String traineeUsername) {
+    public List<TrainerEntity> findNotAssignedToTrainee(Long traineeId) {
         return getSession()
                 .createQuery(
                         "FROM TrainerEntity tr LEFT JOIN FETCH tr.specialization "
                                 + "WHERE tr.user.active = true AND tr.id NOT IN "
                                 + "(SELECT t.id FROM TraineeEntity te JOIN te.trainers t "
-                                + "WHERE te.user.username = :username)",
+                                + "WHERE te.id = :traineeId)",
                         TrainerEntity.class)
-                .setParameter("username", traineeUsername)
+                .setParameter("traineeId", traineeId)
                 .getResultList();
     }
 

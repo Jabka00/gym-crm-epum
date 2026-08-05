@@ -8,6 +8,7 @@ import org.hibernate.SessionFactory;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -28,5 +29,12 @@ public class TrainingTypeRepository {
                         TrainingTypeEntity.class)
                 .setParameter("typeName", typeName)
                 .uniqueResultOptional();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TrainingTypeEntity> findAll() {
+        return getSession()
+                .createQuery("FROM TrainingTypeEntity t", TrainingTypeEntity.class)
+                .getResultList();
     }
 }

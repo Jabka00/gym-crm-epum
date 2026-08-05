@@ -19,9 +19,8 @@ import java.time.LocalDate;
 @Table(name = "trainings")
 @Getter
 @Setter
-@EqualsAndHashCode(of = {
-        "trainee", "trainer", "trainingName", "trainingType", "trainingDate", "durationMinutes"
-})
+@EqualsAndHashCode(of = {"trainingName", "trainingDate", "durationMinutes"})
+
 public class TrainingEntity {
 
     @Id

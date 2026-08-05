@@ -30,7 +30,7 @@ class TraineeRepositoryTest {
     private SessionFactory sessionFactory;
 
     @Test
-    void shouldSaveAndFindTraineeById() {
+    void shouldSaveAndFindTraineeByUsername() {
         TraineeEntity input = TestDataFactory.trainee("First.User");
 
         TraineeEntity saved = traineeRepository.save(input);
@@ -41,7 +41,7 @@ class TraineeRepositoryTest {
         assertThat(saved).usingRecursiveComparison()
                 .ignoringFields("trainers", "trainings")
                 .isEqualTo(expected);
-        assertThat(traineeRepository.findById(saved.getId()))
+        assertThat(traineeRepository.findByUsername("First.User"))
                 .get()
                 .usingRecursiveComparison()
                 .ignoringFields("trainers", "trainings")
@@ -62,26 +62,7 @@ class TraineeRepositoryTest {
         assertThat(updated).usingRecursiveComparison()
                 .ignoringFields("trainers", "trainings")
                 .isEqualTo(expected);
-        assertThat(traineeRepository.findById(saved.getId()))
-                .get()
-                .usingRecursiveComparison()
-                .ignoringFields("trainers", "trainings")
-                .isEqualTo(expected);
-    }
-
-    @Test
-    void shouldReturnEmptyWhenTraineeNotFound() {
-        assertThat(traineeRepository.findById(404L)).isEmpty();
-    }
-
-    @Test
-    void shouldFindTraineeByUsername() {
-        TraineeEntity saved = traineeRepository.save(TestDataFactory.trainee("Find.User"));
-        TraineeEntity expected = TestDataFactory.trainee("Find.User");
-        expected.setId(saved.getId());
-        expected.getUser().setId(saved.getId());
-
-        assertThat(traineeRepository.findByUsername("Find.User"))
+        assertThat(traineeRepository.findByUsername("Second.User"))
                 .get()
                 .usingRecursiveComparison()
                 .ignoringFields("trainers", "trainings")
@@ -130,10 +111,10 @@ class TraineeRepositoryTest {
 
         assertThat(traineeRepository.findByUsername("Cascade.User")).isEmpty();
         assertThat(userRepository.findByUsername("Cascade.User")).isEmpty();
-        assertThat(trainingRepository.findByTraineeUsernameAndCriteria(
-                "Cascade.User", null, null, null, null)).isEmpty();
+        assertThat(trainingRepository.findByTraineeIdAndCriteria(
+                trainee.getId(), null, null, null, null)).isEmpty();
         assertThat(trainingId).isNotNull();
-        assertThat(trainerRepository.findById(1L)).isPresent();
+        assertThat(trainerRepository.findByUsername("John.Smith")).isPresent();
     }
 
     @Test
@@ -170,7 +151,7 @@ class TraineeRepositoryTest {
         sessionFactory.getCurrentSession().flush();
         sessionFactory.getCurrentSession().clear();
 
-        assertThat(traineeRepository.findById(trainee.getId()))
+        assertThat(traineeRepository.findByUsername("With.Trainer"))
                 .get()
                 .satisfies(found -> assertThat(found.getTrainers())
                         .extracting(assigned -> assigned.getUser().getUsername())

@@ -1,8 +1,9 @@
 package com.epam.gymcrm.mapper;
 
-import com.epam.gymcrm.dto.Trainee;
-import com.epam.gymcrm.dto.request.CreateTraineeRequest;
-import com.epam.gymcrm.dto.request.UpdateTraineeRequest;
+import com.epam.gymcrm.dto.TraineeProfile;
+import com.epam.gymcrm.dto.Trainer;
+import com.epam.gymcrm.dto.request.CreateTrainee;
+import com.epam.gymcrm.dto.request.UpdateTrainee;
 import com.epam.gymcrm.entity.TraineeEntity;
 import com.epam.gymcrm.entity.UserEntity;
 import com.epam.gymcrm.service.PasswordGenerator;
@@ -10,27 +11,28 @@ import com.epam.gymcrm.service.UsernameGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
-
 @Component
 @RequiredArgsConstructor
 public class TraineeMapper {
 
     private final UsernameGenerator usernameGenerator;
     private final PasswordGenerator passwordGenerator;
+    private final TrainerMapper trainerMapper;
 
-    public Trainee toResponse(TraineeEntity entity) {
+    public TraineeProfile toProfile(TraineeEntity entity) {
         UserEntity user = entity.getUser();
-        return new Trainee(
-                entity.getId(),
-                user.getFirstName() + " " + user.getLastName(),
+        return new TraineeProfile(
                 user.getUsername(),
+                user.getFirstName(),
+                user.getLastName(),
                 entity.getDateOfBirth(),
-                entity.getAddress()
+                entity.getAddress(),
+                user.isActive(),
+                entity.getTrainers().stream().map(trainerMapper::toTrainer).toList()
         );
     }
 
-    public TraineeEntity toEntity(CreateTraineeRequest request) {
+    public TraineeEntity toEntity(CreateTrainee request) {
         UserEntity user = new UserEntity();
         user.setFirstName(request.user().firstName());
         user.setLastName(request.user().lastName());
@@ -46,24 +48,12 @@ public class TraineeMapper {
         return entity;
     }
 
-    public TraineeEntity toEntity(TraineeEntity existing, UpdateTraineeRequest request) {
-        UserEntity existingUser = existing.getUser();
-
-        UserEntity user = new UserEntity();
-        user.setId(existingUser.getId());
+    public void updateEntity(TraineeEntity existing, UpdateTrainee request) {
+        UserEntity user = existing.getUser();
         user.setFirstName(request.user().firstName());
         user.setLastName(request.user().lastName());
-        user.setUsername(existingUser.getUsername());
-        user.setPassword(existingUser.getPassword());
-        user.setActive(existingUser.isActive());
 
-        TraineeEntity entity = new TraineeEntity();
-        entity.setId(existing.getId());
-        entity.setUser(user);
-        entity.setDateOfBirth(request.dateOfBirth());
-        entity.setAddress(request.address());
-        entity.setTrainers(new HashSet<>(existing.getTrainers()));
-        entity.setTrainings(new HashSet<>(existing.getTrainings()));
-        return entity;
+        existing.setDateOfBirth(request.dateOfBirth());
+        existing.setAddress(request.address());
     }
 }

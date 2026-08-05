@@ -1,12 +1,16 @@
 package com.epam.gymcrm.dto;
 
-import java.time.LocalDate;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(description = "Trainee summary")
 public record Trainee(
-        Long userId,
-        String fullName,
+        @Schema(description = "Username", example = "Alice.Walker")
         String username,
-        LocalDate dateOfBirth,
-        String address
+
+        @Schema(description = "First name", example = "Alice")
+        String firstName,
+
+        @Schema(description = "Last name", example = "Walker")
+        String lastName
 ) {
 }

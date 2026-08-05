@@ -1,19 +1,19 @@
 package com.epam.gymcrm.service;
 
 import com.epam.gymcrm.dto.Credentials;
-import com.epam.gymcrm.dto.Trainer;
-import com.epam.gymcrm.dto.request.ChangePasswordRequest;
-import com.epam.gymcrm.dto.request.CreateTrainerRequest;
-import com.epam.gymcrm.dto.request.ToggleActivationRequest;
-import com.epam.gymcrm.dto.request.UpdateTrainerRequest;
+import com.epam.gymcrm.dto.request.CreateTrainer;
+import com.epam.gymcrm.dto.request.UpdateTrainer;
+import com.epam.gymcrm.dto.Registration;
+import com.epam.gymcrm.dto.TrainerProfile;
 import com.epam.gymcrm.entity.TrainerEntity;
 import com.epam.gymcrm.entity.TrainingTypeEntity;
-import com.epam.gymcrm.exception.AuthenticationException;
-import com.epam.gymcrm.exception.EntityNotFoundException;
+import com.epam.gymcrm.exception.TrainerNotFoundException;
+import com.epam.gymcrm.exception.InvalidOperationException;
+import com.epam.gymcrm.exception.TrainingTypeNotFoundException;
 import com.epam.gymcrm.mapper.TrainerMapper;
+import com.epam.gymcrm.repository.TraineeRepository;
 import com.epam.gymcrm.repository.TrainerRepository;
 import com.epam.gymcrm.repository.TrainingTypeRepository;
-import com.epam.gymcrm.util.DtoValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,72 +22,68 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class TrainerService {
 
     private final TrainerRepository trainerRepository;
+    private final TraineeRepository traineeRepository;
     private final TrainingTypeRepository trainingTypeRepository;
     private final TrainerMapper trainerMapper;
     private final UserService userService;
     private final AuthenticationService authenticationService;
-    private final DtoValidator dtoValidator;
 
-    public Trainer createTrainer(CreateTrainerRequest request) {
-        dtoValidator.validate(request);
-
+    @Transactional
+    public Registration createTrainer(CreateTrainer request) {
         TrainingTypeEntity specialization = trainingTypeRepository.findByTypeName(request.specialization())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Training type not found: " + request.specialization()));
+                .orElseThrow(() -> new TrainingTypeNotFoundException(request.specialization()));
 
         TrainerEntity trainer = trainerMapper.toEntity(request, specialization);
+        String username = trainer.getUser().getUsername();
+        if (traineeRepository.findByUsername(username).isPresent()) {
+            throw new InvalidOperationException("User is already registered as trainee");
+        }
+
         TrainerEntity created = trainerRepository.save(trainer);
         log.info("Trainer profile created: id={}", created.getId());
-        return trainerMapper.toResponse(created);
+        return new Registration(
+                created.getUser().getUsername(),
+                created.getUser().getPassword()
+        );
     }
 
-    public Trainer updateTrainer(Credentials auth, UpdateTrainerRequest request) {
-        requireTrainerAuthenticated(auth);
-        dtoValidator.validate(request);
+    @Transactional
+    public TrainerProfile updateTrainer(
+            Credentials auth, Long id, UpdateTrainer request) {
+        TrainerEntity existing = requireOwnedTrainer(auth, id);
 
-        TrainerEntity existing = trainerRepository.findById(request.id())
-                .orElseThrow(() -> new EntityNotFoundException("Trainer not found with id: " + request.id()));
-
-        TrainingTypeEntity specialization = trainingTypeRepository.findByTypeName(request.specialization())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Training type not found: " + request.specialization()));
-
-        TrainerEntity trainer = trainerMapper.toEntity(existing, request, specialization);
-        TrainerEntity updated = trainerRepository.save(trainer);
+        trainerMapper.updateEntity(existing, request);
+        TrainerEntity updated = trainerRepository.save(existing);
         log.info("Trainer profile updated: id={}", updated.getId());
-        return trainerMapper.toResponse(updated);
+        return trainerMapper.toProfile(updated);
     }
 
     @Transactional(readOnly = true)
-    public Trainer getTrainerByUsername(Credentials auth, String username) {
-        requireTrainerAuthenticated(auth);
+    public TrainerProfile getTrainerProfile(Credentials auth, Long id) {
+        TrainerEntity trainer = requireOwnedTrainer(auth, id);
+        if (!trainer.getUser().isActive()) {
+            log.warn("Trainer not found");
+            throw new TrainerNotFoundException();
+        }
+        return trainerMapper.toProfile(trainer);
+    }
 
-        TrainerEntity trainer = trainerRepository.findByUsername(username)
-                .filter(t -> t.getUser().isActive())
+    @Transactional
+    public void changeActivationStatus(Credentials auth, Long id) {
+        TrainerEntity trainer = requireOwnedTrainer(auth, id);
+        userService.changeActivationStatus(trainer.getUser().getUsername());
+    }
+
+    private TrainerEntity requireOwnedTrainer(Credentials auth, Long id) {
+        TrainerEntity trainer = trainerRepository.findById(id)
                 .orElseThrow(() -> {
                     log.warn("Trainer not found");
-                    return new EntityNotFoundException("Trainer not found");
+                    return new TrainerNotFoundException();
                 });
-        return trainerMapper.toResponse(trainer);
-    }
-
-    public void changePassword(Credentials auth, ChangePasswordRequest request) {
-        requireTrainerAuthenticated(auth);
-        userService.changePassword(request);
-    }
-
-    public void toggleActivation(Credentials auth, ToggleActivationRequest request) {
-        requireTrainerAuthenticated(auth);
-        userService.toggleActivation(request);
-    }
-
-    private void requireTrainerAuthenticated(Credentials auth) {
-        if (!authenticationService.matchesTrainerCredentials(auth.username(), auth.password())) {
-            throw new AuthenticationException("Authentication failed");
-        }
+        authenticationService.authenticateTrainer(auth, trainer.getUser().getUsername());
+        return trainer;
     }
 }
